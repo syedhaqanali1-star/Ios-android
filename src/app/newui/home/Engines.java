@@ -4,6 +4,7 @@ package app.newui.home;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -24,6 +25,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -49,9 +51,18 @@ final class Engines {
             this.app = app;
             this.signs = signs;
         }
+
+        /** Where it searches for something: that takes the place of %s, or stands at the end. */
+        String to(String typed) {
+            return search.contains("%s") ? search.replace("%s", Uri.encode(typed)) : search + Uri.encode(typed);
+        }
+
+        boolean own() {
+            return key.startsWith("own-");
+        }
     }
 
-    static final Engine[] ALL = {
+    private static final Engine[] ALL = {
         new Engine("google", "Google", 0xFF4285F4, "https://www.google.com/search?q=", "https://suggestqueries.google.com/complete/search?client=firefox&q=", "com.google.android.googlequicksearchbox",
                 "https://www.google.com/images/branding/googleg/1x/googleg_standard_color_128dp.png", "https://www.google.com/favicon.ico"),
         new Engine("bing", "Bing", 0xFF0C8484, "https://www.bing.com/search?q=", "https://api.bing.com/osjson.aspx?query=", "com.microsoft.bing", "https://www.bing.com/favicon.ico"),
@@ -61,6 +72,7 @@ final class Engines {
         new Engine("brave", "Brave", 0xFFFB542B, "https://search.brave.com/search?q=", "https://search.brave.com/api/suggest?q=", "com.brave.browser", "https://brave.com/apple-touch-icon.png", "https://brave.com/favicon.ico"),
         new Engine("ecosia", "Ecosia", 0xFF36ACB8, "https://www.ecosia.org/search?q=", "https://ac.ecosia.org/autocomplete?type=list&q=", "com.ecosia.android", "https://www.ecosia.org/apple-touch-icon.png", "https://www.ecosia.org/favicon.ico"),
         new Engine("startpage", "Startpage", 0xFF6573FF, "https://www.startpage.com/do/search?q=", null, "com.startpage", "https://www.startpage.com/apple-touch-icon.png", "https://www.startpage.com/favicon.ico"),
+        new Engine("oklyro", "Oklyro", 0xFF5B6CFF, "https://oklyro.com/?q=%s&t=all", null, "com.oklyro", "https://oklyro.com/apple-touch-icon.png", "https://oklyro.com/favicon.ico"),
         new Engine("youtube", "YouTube", 0xFFFF0000, "https://www.youtube.com/results?search_query=", "https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&q=", "com.google.android.youtube", "https://www.gstatic.com/youtube/img/branding/favicon/favicon_144x144.png", "https://www.youtube.com/favicon.ico"),
         new Engine("wikipedia", "Wikipedia", 0xFF54595D, "https://en.wikipedia.org/w/index.php?search=", "https://en.wikipedia.org/w/api.php?action=opensearch&search=", "org.wikipedia", "https://en.wikipedia.org/static/apple-touch/wikipedia.png"),
     };
@@ -69,9 +81,74 @@ final class Engines {
 
     private Engines() { }
 
+    /** The user's own first, then those that come with the app. */
+    static List<Engine> all(Context c) {
+        List<Engine> out = new ArrayList<>();
+        try {
+            JSONArray own = new JSONArray(Prefs.of(c).getString("engines", "[]"));
+            for (int i = 0; i < own.length(); i++) {
+                org.json.JSONObject o = own.getJSONObject(i);
+                String to = o.getString("search");
+                out.add(new Engine(o.getString("key"), o.getString("name"), 0xFF5B6CFF, to, null, "", root(to) + "/apple-touch-icon.png", root(to) + "/favicon.ico"));
+            }
+        } catch (JSONException e) {
+            android.util.Log.w("NewUI", "own engines are lost", e);
+        }
+        Collections.addAll(out, ALL);
+        return out;
+    }
+
+    private static String root(String url) {
+        Uri u = Uri.parse(url);
+        return u.getScheme() + "://" + u.getEncodedAuthority();
+    }
+
+    /**
+     * The address of a search, made from what the user gives: the link of any search done there, in
+     * which what was searched for is found and taken out; or one with %s in it. Null if it is none.
+     */
+    static String form(String given) {
+        String s = given.trim();
+        if (s.isEmpty() || s.contains(" ")) return null;
+        if (!s.matches("(?i)https?://.*")) s = "https://" + s;
+        if (!s.matches("(?i)https?://[^/?#]+\\.[^/?#]{2,}.*")) return null;
+        if (s.contains("%s")) return s;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?i)([?&#](?:q|query|search_query|search|searchterm|keyword|keywords|term|text|p|s|k|w|wd)=)([^&#]*)").matcher(s);
+        if (m.find()) return s.substring(0, m.end(1)) + "%s" + s.substring(m.end());
+        m = java.util.regex.Pattern.compile("(?i)(/(?:search|s)/)([^/?#]+)").matcher(s);
+        if (m.find()) return s.substring(0, m.end(1)) + "%s" + s.substring(m.end());
+        if (s.indexOf('?') >= 0) return null;
+        return s.replaceAll("#.*$", "").replaceAll("/$", "") + "/?q=%s";
+    }
+
+    /** Keeps an engine of the user's own, and searches with it from now on. */
+    static void add(Context c, String name, String form) {
+        try {
+            JSONArray own = new JSONArray(Prefs.of(c).getString("engines", "[]"));
+            String key = "own-" + System.currentTimeMillis();
+            own.put(new org.json.JSONObject().put("key", key).put("name", name).put("search", form));
+            Prefs.of(c).edit().putString("engines", own.toString()).putString(Prefs.ENGINE, key).apply();
+        } catch (JSONException e) {
+            android.util.Log.w("NewUI", "an engine was not kept", e);
+        }
+    }
+
+    static void remove(Context c, Engine gone) {
+        try {
+            JSONArray own = new JSONArray(Prefs.of(c).getString("engines", "[]")), left = new JSONArray();
+            for (int i = 0; i < own.length(); i++) if (!gone.key.equals(own.getJSONObject(i).getString("key"))) left.put(own.getJSONObject(i));
+            SharedPreferences.Editor e = Prefs.of(c).edit().putString("engines", left.toString());
+            if (gone.key.equals(Prefs.text(c, Prefs.ENGINE))) e.remove(Prefs.ENGINE);
+            e.apply();
+            file(c, gone).delete();
+        } catch (JSONException e) {
+            android.util.Log.w("NewUI", "an engine was not removed", e);
+        }
+    }
+
     static Engine now(Context c) {
         String key = Prefs.text(c, Prefs.ENGINE);
-        for (Engine e : ALL) if (e.key.equals(key)) return e;
+        for (Engine e : all(c)) if (e.key.equals(key)) return e;
         return ALL[0];
     }
 
@@ -81,7 +158,7 @@ final class Engines {
         if (s.isEmpty()) return;
         keep(ui.a, s);
         boolean address = s.matches("(?i)(https?://\\S+|[a-z0-9-]+(\\.[a-z0-9-]+)*\\.[a-z]{2,12}(/\\S*)?)");
-        String to = !address ? now(ui.a).search + Uri.encode(s) : s.matches("(?i)https?://.*") ? s : "https://" + s;
+        String to = !address ? now(ui.a).to(s) : s.matches("(?i)https?://.*") ? s : "https://" + s;
         ui.go(new Intent(Intent.ACTION_VIEW, Uri.parse(to)));
     }
 
@@ -155,7 +232,9 @@ final class Engines {
         }
         new Thread(() -> {
             Bitmap best = null;
-            for (String url : e.signs) {
+            List<String> signs = new ArrayList<>(Arrays.asList(e.signs));
+            if (e.own() || e.key.equals("oklyro")) signs.addAll(0, linked(root(e.search)));
+            for (String url : signs) {
                 try {
                     byte[] b = Weather.bytes(url);
                     best = BitmapFactory.decodeByteArray(b, 0, b.length);
@@ -179,6 +258,27 @@ final class Engines {
         }, "sign").start();
     }
 
+    /** The signs a site's first page names, the largest kind first. Drawings (SVG) are left out: Android reads none. */
+    private static List<String> linked(String root) {
+        List<String> out = new ArrayList<>();
+        try {
+            String page = new String(Weather.bytes(root + "/"), "UTF-8");
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?i)<link\\b[^>]*>").matcher(page);
+            while (m.find()) {
+                String tag = m.group();
+                java.util.regex.Matcher rel = java.util.regex.Pattern.compile("(?i)rel=[\"']?([^\"'>]*)").matcher(tag), href = java.util.regex.Pattern.compile("(?i)href=[\"']?([^\"' >]+)").matcher(tag);
+                if (!rel.find() || !href.find() || !rel.group(1).toLowerCase(java.util.Locale.ROOT).contains("icon")) continue;
+                String to = new java.net.URL(new java.net.URL(root + "/"), href.group(1).replace("&amp;", "&")).toString();
+                if (to.startsWith("data:") || to.toLowerCase(java.util.Locale.ROOT).contains(".svg")) continue;
+                if (rel.group(1).toLowerCase(java.util.Locale.ROOT).contains("apple")) out.add(0, to);
+                else out.add(to);
+            }
+        } catch (IOException | RuntimeException e) {
+            android.util.Log.i("NewUI", root + ": " + e);
+        }
+        return out;
+    }
+
     private static Drawable letter(Context c, Engine e) {
         Bitmap b = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888);
         Canvas to = new Canvas(b);
@@ -190,7 +290,7 @@ final class Engines {
         p.setTextSize(56);
         p.setFakeBoldText(true);
         p.setTextAlign(Paint.Align.CENTER);
-        to.drawText(e.name.substring(0, 1), 48, 68, p);
+        to.drawText(e.name.substring(0, 1).toUpperCase(java.util.Locale.ROOT), 48, 68, p);
         return new BitmapDrawable(c.getResources(), b);
     }
 }

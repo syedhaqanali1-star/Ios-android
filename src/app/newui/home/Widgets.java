@@ -95,10 +95,16 @@ final class Widgets {
         return null;
     }
 
+    /** Whether a widget must be set up before it shows; some may be, but need not. */
+    private static boolean asks(AppWidgetProviderInfo i) {
+        int may = AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE | (android.os.Build.VERSION.SDK_INT >= 31 ? AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL : 4);
+        return i.configure != null && (i.widgetFeatures & may) != may;
+    }
+
     /** Adds a widget where Android lets this home screen do so without asking; its number, else 0. */
     int quietly(AppWidgetProviderInfo i) {
         int id = host.allocateAppWidgetId();
-        if (i.configure == null && manager.bindAppWidgetIdIfAllowed(id, i.getProfile(), i.provider, null)) return id;
+        if (!asks(i) && manager.bindAppWidgetIdIfAllowed(id, i.getProfile(), i.provider, null)) return id;
         host.deleteAppWidgetId(id);
         return 0;
     }
@@ -195,7 +201,7 @@ final class Widgets {
 
     private void bound() {
         AppWidgetProviderInfo info = manager.getAppWidgetInfo(pending);
-        if (info != null && info.configure != null) {
+        if (info != null && asks(info)) {
             try {
                 host.startAppWidgetConfigureActivityForResult(ui.a, pending, 0, CONFIGURE, null);
                 return;
@@ -209,6 +215,7 @@ final class Widgets {
     private void done() {
         int id = pending;
         pending = -1;
+        android.util.Log.i("NewUI", "a widget was added");
         then.accept(id);
     }
 
@@ -217,6 +224,7 @@ final class Widgets {
         if (result != Activity.RESULT_OK) {
             host.deleteAppWidgetId(pending);
             pending = -1;
+            android.util.Log.i("NewUI", "a widget was not added: " + request);
         } else if (request == BIND) {
             bound();
         } else {

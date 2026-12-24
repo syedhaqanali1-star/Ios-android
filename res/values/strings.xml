@@ -180,4 +180,10 @@
     <string name="recent">Recent searches</string>
     <string name="recent_clear">Clear recent searches</string>
     <string name="open_desktop">Open my desktop on the big screen</string>
+    <string name="engine_add">Add your own search engine</string>
+    <string name="engine_name">Name</string>
+    <string name="engine_link">Link of a search</string>
+    <string name="engine_how">Search for anything on that site, copy the link of the results and paste it here. What you searched for is taken out by itself.</string>
+    <string name="engine_save">Add</string>
+    <string name="engine_bad" formatted="false">No search was found in that link. Paste the link of a results page, or put %s where the search goes.</string>
 </resources>

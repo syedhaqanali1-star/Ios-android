@@ -35,10 +35,13 @@ carry "$A" "$B"; sleep 3; shot folder-made 6; echo "Calendar now: [$(at Calendar
 echo "== weather"; tap "Tap to set your town"; adb shell input text "Boston,%sMA"; sleep 1; tap Find; sleep 5; dump; p=$(grep -E 'text="Boston  .*Massachusetts' build/u.xml | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2/' | awk '{print $1+60, $2+40}'); echo "Boston at $p"; adb exec-out screencap -p > $OUT/town.png; [ -n "$p" ]; adb shell input tap $p; shot weather 9
 dump; grep -oE 'content-desc="Boston[^"]*"' build/u.xml; grep -qE 'content-desc="Boston, -?[0-9]+°' build/u.xml; crashed
 echo "== the Internet's search"; tap "Search Google"; sleep 6; shot web 1; adb shell input text "best%sphone"; shot web-typed 7; dump; grep -oE 'text="best phone[^"]*"' build/u.xml | head -3; tap DuckDuckGo; shot web-other 4; [ -n "$(at 'Search DuckDuckGo for “best phone”')" ]
+adb shell input keyevent BACK; sleep 1; tap "Search engine"; shot engines 5; tap "+   Add your own search engine"; adb shell input text "Mine"; adb shell input keyevent TAB; sleep 1; adb shell "input text 'https://example.com/find?lang=en\&q=best%25s2026\&t=all'"; shot engine-own 2; tap Add; sleep 3; [ -n "$(at 'Search Mine for “best phone”')" ]
+tap "Search engine"; tap Remove; tap "Search engine"; tap Oklyro; shot oklyro 5; [ -n "$(at 'Search Oklyro for “best phone”')" ]; tap "Search engine"; tap DuckDuckGo
 adb logcat -d -s NewUI | grep -oE "sign of.*" | sort -u; tap Close; [ -n "$(at 'Search DuckDuckGo')" ]; crashed
 echo "== a widget of another app"; adb shell appwidget grantbind --package "$PKG" --user 0; hold() { adb shell input swipe 540 300 540 300 1500; sleep 2; tap "Home screen options"; }
 hold; tap "Add a widget"; shot widgets 2; for i in $(seq 14); do p=$(at Digital); [ -z "$p" ] || break; adb shell input swipe 540 1600 540 800 300; sleep 1; done; echo "Digital at $p"; [ -n "$p" ]; adb shell input tap $p; shot widget 7
 adb shell dumpsys appwidget | tr -d '\r' | grep -A14 "^Widgets:" | grep -c "$PKG" ; crashed
+adb logcat -d -s NewUI | grep "a widget" || true; top
 W=$(grep -m1 -oE 'package="com.google.android.deskclock"[^>]*bounds="[^"]*"' <(dump; cat build/u.xml) | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); echo "the widget at $W"; [ -n "$W" ]
 if [ -n "$W" ]; then set -- $W; adb shell input swipe $1 $2 $1 $2 1500; sleep 2; tap Resize; shot resize 1; adb shell input keyevent BACK; sleep 2; fi; home; crashed
 echo "== customize"; look() { hold; tap Customize; }

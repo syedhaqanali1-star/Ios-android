@@ -153,18 +153,29 @@ final class Search extends FrameLayout {
         head.setTypeface(ui.bold);
         head.setPadding(ui.dp(24), ui.dp(12), ui.dp(24), ui.dp(10));
         list.addView(head);
-        for (Engines.Engine e : Engines.ALL) {
+        for (Engines.Engine e : Engines.all(ui.a)) {
             LinearLayout row = ui.row();
             row.setBackground(ui.ripple());
             row.setPadding(ui.dp(24), 0, ui.dp(24), 0);
             ImageView v = new ImageView(ui.a);
             Engines.sign(ui.a, e, v);
             row.addView(v, Ui.at(ui.dp(30), ui.dp(30), 0, 0, ui.dp(18), 0));
-            boolean on = e == Engines.now(ui.a);
+            boolean on = e.key.equals(Engines.now(ui.a).key);
             TextView name = ui.text(e.name, 17, on ? ui.t.accent : ui.t.ink);
             if (on) name.setTypeface(ui.bold);
             row.addView(name, new LinearLayout.LayoutParams(0, Ui.WRAP, 1));
             if (on) row.addView(ui.text("\u2713", 18, ui.t.accent));
+            if (e.own()) {
+                TextView off = ui.text(ui.a.getString(R.string.remove), 13, ui.t.faint);
+                off.setGravity(Gravity.CENTER);
+                off.setPadding(ui.dp(16), 0, 0, 0);
+                off.setOnClickListener(x -> {
+                    Engines.remove(ui.a, e);
+                    d[0].dismiss();
+                    then.run();
+                });
+                row.addView(off, Ui.at(Ui.WRAP, Ui.FULL));
+            }
             row.setOnClickListener(x -> {
                 Prefs.of(ui.a).edit().putString(Prefs.ENGINE, e.key).apply();
                 d[0].dismiss();
@@ -172,7 +183,63 @@ final class Search extends FrameLayout {
             });
             list.addView(row, Ui.at(Ui.FULL, ui.dp(54)));
         }
+        TextView add = ui.text("+   " + ui.a.getString(R.string.engine_add), 17, ui.t.accent);
+        add.setTypeface(ui.bold);
+        add.setGravity(Gravity.CENTER_VERTICAL);
+        add.setPadding(ui.dp(30), 0, ui.dp(24), 0);
+        add.setBackground(ui.ripple());
+        add.setOnClickListener(x -> {
+            d[0].dismiss();
+            own(ui, then);
+        });
+        list.addView(add, 1, Ui.at(Ui.FULL, ui.dp(54)));
         d[0] = ui.sheet(list, ui.dp(360), Gravity.BOTTOM);
+    }
+
+    /** An engine of the user's own: its name, and the link of any search made with it. */
+    private static void own(Ui ui, Runnable then) {
+        LinearLayout box = ui.column();
+        box.setPadding(ui.dp(22), ui.dp(20), ui.dp(22), ui.dp(18));
+        TextView head = ui.text(ui.a.getString(R.string.engine_add), 18, ui.t.ink);
+        head.setTypeface(ui.bold);
+        box.addView(head);
+        EditText name = entry(ui, R.string.engine_name), link = entry(ui, R.string.engine_link);
+        link.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        box.addView(name, Ui.at(Ui.FULL, ui.dp(50), 0, ui.dp(14), 0, 0));
+        box.addView(link, Ui.at(Ui.FULL, ui.dp(50), 0, ui.dp(10), 0, ui.dp(12)));
+        TextView how = ui.text(ui.a.getString(R.string.engine_how), 13, ui.t.faint);
+        how.setSingleLine(false);
+        how.setLineSpacing(0, 1.15f);
+        box.addView(how);
+        TextView go = ui.text(ui.a.getString(R.string.engine_save), 16, ui.t.light ? 0xFFFFFFFF : 0xFF10131A);
+        go.setTypeface(ui.bold);
+        go.setGravity(Gravity.CENTER);
+        ui.lit(go, 24);
+        ui.press(go);
+        box.addView(go, Ui.at(Ui.FULL, ui.dp(48), 0, ui.dp(16), 0, 0));
+        android.app.Dialog d = ui.sheet(box, ui.dp(360), Gravity.CENTER);
+        go.setOnClickListener(v -> {
+            String form = Engines.form(link.getText().toString());
+            if (form == null) {
+                android.widget.Toast.makeText(ui.a, R.string.engine_bad, android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+            String called = name.getText().toString().trim(), host = String.valueOf(Uri.parse(form).getHost()).replaceFirst("^www\\.", "");
+            Engines.add(ui.a, called.isEmpty() ? host : called, form);
+            d.dismiss();
+            then.run();
+        });
+        name.requestFocus();
+    }
+
+    private static EditText entry(Ui ui, int hint) {
+        EditText f = ui.style(new EditText(ui.a), "", 16, ui.t.ink);
+        f.setHint(hint);
+        f.setHintTextColor(ui.t.faint);
+        f.setPadding(ui.dp(18), 0, ui.dp(18), 0);
+        f.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        ui.clear(f, 24);
+        return f;
     }
 
     void stop() {
@@ -225,8 +292,8 @@ final class Search extends FrameLayout {
         android.widget.HorizontalScrollView scroll = new android.widget.HorizontalScrollView(ui.a);
         scroll.setHorizontalScrollBarEnabled(false);
         LinearLayout row = ui.row();
-        for (Engines.Engine e : Engines.ALL) {
-            boolean on = e == Engines.now(ui.a);
+        for (Engines.Engine e : Engines.all(ui.a)) {
+            boolean on = e.key.equals(Engines.now(ui.a).key);
             LinearLayout chip = ui.row();
             chip.setPadding(ui.dp(12), 0, ui.dp(16), 0);
             if (on) ui.lit(chip, 21);
@@ -244,6 +311,13 @@ final class Search extends FrameLayout {
             });
             row.addView(chip, Ui.at(Ui.WRAP, ui.dp(42), 0, 0, ui.dp(8), 0));
         }
+        TextView more = ui.text("+", 20, ui.t.ink);
+        more.setGravity(Gravity.CENTER);
+        more.setContentDescription(ui.a.getString(R.string.engine_add));
+        ui.clear(more, 21);
+        ui.press(more);
+        more.setOnClickListener(x -> own(ui, this::chosen));
+        row.addView(more, Ui.at(ui.dp(42), ui.dp(42)));
         scroll.addView(row);
         results.addView(scroll, Ui.at(Ui.FULL, Ui.WRAP, 0, ui.dp(4), 0, ui.dp(8)));
     }
