@@ -6,10 +6,11 @@
 # iOS need Xcode and hours of building; they are taken, unchanged, from the iDroid release this
 # source is based on, whose own sources are the rest of this repository (kernel/, gpu/, guest/,
 # tools/). To build those too, see docs/building.md.
+# That build is kept on the branch "parts": iDroid replaces its beta builds.
 set -e
 cd "$(dirname "$0")/.."
-BASE=v0.12.0
-BASE_SHA=3990d036f47aebf5391faa9812a79b5ca5a536f70c7f93c8b4c9f528ff3fada8
+BASE=beta-b0020f9
+BASE_SHA=d9822b83616abcff22669b682321c8ec60fd61216f5d9c6c29a7b9b5000fc431
 VERSION_NAME=${VERSION_NAME:-1.0.0}
 VERSION_CODE=${VERSION_CODE:-1}
 SDK="${ANDROID_HOME:?Set ANDROID_HOME}"
@@ -21,7 +22,7 @@ CC="$NDK/toolchains/llvm/prebuilt/$(ls "$NDK/toolchains/llvm/prebuilt" | head -1
 O=build/apk
 UP=build/idroid-$BASE.apk
 mkdir -p build
-[ -f "$UP" ] || curl -fsSL --retry 3 -o "$UP" "https://github.com/tiann/iDroid/releases/download/$BASE/iDroid-$BASE.apk"
+[ -f "$UP" ] || curl -fsSL --retry 3 -o "$UP" "https://raw.githubusercontent.com/syedhaqanali1-star/Ios-android/parts/idroid-$BASE.apk"
 echo "$BASE_SHA  $UP" | sha256sum -c -
 rm -rf "$O" && mkdir -p "$O/classes" "$O/hidden" "$O/dex" "$O/gen"
 

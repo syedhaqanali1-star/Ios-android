@@ -41,7 +41,6 @@
     <color name="quick_handle_bottom">#CC19212D</color>
 
     <!-- The home screen: a shade over the wallpaper, so that white names read on any picture. -->
-    <color name="home_scrim">#66000000</color>
-    <color name="home_card">#B32A2350</color>
-    <color name="home_field">#99202024</color>
+    <color name="home_scrim">#26000000</color>
+    <color name="home_field">#59FFFFFF</color>
 </resources>

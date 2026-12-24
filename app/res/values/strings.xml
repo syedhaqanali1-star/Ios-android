@@ -3,13 +3,12 @@
     <string name="app_name" translatable="false">DuoShell</string>
     <string name="about_based_on">Based on</string>
     <!-- The home screen (HomeActivity). -->
-    <string name="home_open">Open iOS</string>
-    <string name="home_open_detail">Press Home again to come back to this screen</string>
-    <string name="home_setup">Set up iOS</string>
-    <string name="home_setup_detail">Your Android apps work here already</string>
+    <string name="home_ios" translatable="false">iOS</string>
+    <string name="home_options">Options</string>
     <string name="home_default">Make DuoShell the home screen</string>
-    <string name="home_search">Search apps</string>
-    <string name="home_menu">Home screen options</string>
+    <string name="home_search">Search</string>
+    <string name="home_cancel">Cancel</string>
+    <string name="home_page">Page %1$d of %2$d</string>
     <string name="home_ios_first">Home button opens iOS first</string>
     <string name="home_apps_first">Home button always opens this screen</string>
     <string name="home_wallpaper">Wallpaper</string>
@@ -273,6 +272,12 @@
     <string name="settings_audio_effects">System audio effects</string>
     <string name="settings_audio_effects_on">Route guest audio through the normal mixer so the device can apply system effects (e.g. Dolby Atmos / spatial audio, if supported by your device and headphones), which may improve sound quality. Turn off if you notice haptic-sync issues.</string>
     <string name="settings_audio_effects_off">Low-latency path (default), keeps ringtone and vibration in sync</string>
+    <string name="settings_background_audio">Play in the background</string>
+    <string name="settings_background_audio_detail">iOS keeps playing after you leave DuoShell or lock the screen, with controls in the notification and on your headset.</string>
+    <string name="media_play">Play</string>
+    <string name="media_pause">Pause</string>
+    <string name="media_next">Next</string>
+    <string name="media_previous">Previous</string>
     <string name="settings_camera">iPhone camera</string>
     <string name="settings_camera_detail">Turn off to reduce memory and GPU use when you don’t need the camera. Takes effect the next time iOS starts.</string>
     <string name="bluetooth_permission_off">To discover Bluetooth devices in iOS, allow Nearby devices in Android’s app permissions for DuoShell, then turn Bluetooth back on in iOS.</string>
@@ -325,6 +330,9 @@
     <string name="settings_mac_resolution">Display resolution</string>
     <string name="settings_mac_resolution_auto_detail">Auto (%1$s)</string>
     <string name="settings_mac_resolution_desktop_override">Overridden by Desktop on a computer</string>
+    <string name="settings_mac_orientation">Display orientation</string>
+    <string name="settings_mac_orientation_landscape">Landscape</string>
+    <string name="settings_mac_orientation_portrait">Portrait</string>
     <string name="settings_refresh">Refresh rate</string>
     <string name="settings_refresh_auto">Auto</string>
     <string name="settings_refresh_auto_detail">Auto: draws as fast as this screen refreshes</string>
@@ -361,7 +369,7 @@
     <string name="about_source">Source code</string>
     <string name="about_releases">All releases</string>
     <string name="about_firmware">The iOS firmware is Apple\'s software, downloaded from Apple\'s servers and used under Apple\'s license; DuoShell contains none of it. DuoShell is not affiliated with Apple or Google.</string>
-    <string name="about_trademark">DuoShell is a modified version of iDroid, changed in December 2026. The iDroid project did not make, test or endorse it. DuoShell takes the parts that run inside iOS, unchanged, from iDroid 0.12.0.</string>
+    <string name="about_trademark">DuoShell is a modified version of iDroid, changed in December 2026. The iDroid project did not make, test or endorse it. DuoShell takes the parts that run inside iOS, unchanged, from an iDroid beta build (b0020f9).</string>
     <string name="licenses_body">DuoShell is free software: you can pass it on and change it under the GNU General Public License, version 3 or (at your option) any later version. It comes with no warranty.</string>
     <string name="licenses_gpl">GNU General Public License</string>
     <string name="licenses_notices">Notices of the parts</string>

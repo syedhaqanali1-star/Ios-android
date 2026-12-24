@@ -3,7 +3,7 @@
 iOS and your Android apps on one phone, one Home press apart. DuoShell runs iOS inside an ordinary
 Android app, without root, and can be the phone's default home screen.
 
-DuoShell is a modified version of [iDroid](https://github.com/tiann/iDroid) 0.12.0 by the iDroid
+DuoShell is a modified version of [iDroid](https://github.com/tiann/iDroid) (beta build b0020f9) by the iDroid
 authors, changed in December 2026. The iDroid project did not make, test or endorse it.
 
 ![The app screen](https://raw.githubusercontent.com/syedhaqanali1-star/Ios-android/screens/home.png)
@@ -16,22 +16,24 @@ authors, changed in December 2026. The iDroid project did not make, test or endo
 3. Open DuoShell and follow its setup. It downloads iOS (about 11 GB) from Apple's servers.
 4. In Android's settings, choose DuoShell as the default home app.
 
-## The Home button
+## How it works
 
-- From an Android app or the app screen, Home opens iOS.
-- From iOS, Home shows the app screen: clock, search, your Android apps, and a dock.
-- After the phone restarts, the first Home opens iOS.
-- The ⋮ menu has DuoShell's settings, the wallpaper, and a choice to have Home always show the app screen.
-
-To go back to your old home screen: ⋮ > Change home app.
+- **iOS** has its own Lock Screen, Home Screen, Control Center, notifications and Settings. Swipe inside
+  the picture, not from the black strips at the top and bottom: those are Android's.
+- **Home** goes back and forth between iOS and your Android apps. After a restart, the first Home opens iOS.
+- **Turning the screen off** locks iOS. Its Lock Screen has no passcode; Android's lock is the protection.
+- Calls, texts and notifications of Android apps stay in Android.
+- **Options** has the settings, the wallpaper, and a way back to your old home app.
 
 ## What was changed from iDroid
 
 - The name, icon, startup animation, accent colour and Android package (`app.duoshell.run`).
 - A home screen, `app/src/app/duoshell/run/HomeActivity.java`.
+- iOS's Lock Screen and the strips for Android's gestures are on by default, and only the
+  screen going off locks iOS.
 - Updates are looked for in this repository.
 - `scripts/build-duoshell.sh` and `.github/workflows/duoshell.yml` build it. The native parts come
-  unchanged from iDroid's 0.12.0 release; their source is in this repository.
+  unchanged from that iDroid build; their source is in this repository.
 - iDroid's own website, logo and workflows were removed. Its README is [here](docs/UPSTREAM-README.md).
 
 ## License

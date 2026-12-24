@@ -72,4 +72,4 @@ jobs:
           TAG="v$VERSION_NAME"
           cp build/apk/duoshell.apk "DuoShell-$TAG.apk"
           gh release create "$TAG" "DuoShell-$TAG.apk" --target "$GITHUB_SHA" --latest --title "DuoShell $VERSION_NAME" \
-            --notes "Download **DuoShell-$TAG.apk** below. iDroid and Guest Home are not needed. Based on iDroid 0.12.0; source: this repository at $TAG."
+            --notes "Download **DuoShell-$TAG.apk** below. iDroid and Guest Home are not needed. Based on an iDroid beta (b0020f9); source: this repository at $TAG."

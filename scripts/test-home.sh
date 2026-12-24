@@ -11,6 +11,8 @@ adb shell cmd package set-home-activity "$PKG/.HomeActivity"
 adb shell input keyevent HOME; shot home 8
 echo "after Home: $(top)"; top | grep -q "$PKG/.HomeActivity"
 adb shell input keyevent HOME; sleep 2; top | grep -q "$PKG/.HomeActivity"
+adb shell input swipe 900 900 150 900 200; shot page2 2
+adb shell input keyevent BACK
 adb shell am start -n "$PKG/.MainActivity"; shot setup 5
 echo "app opened: $(top)"; top | grep -q "$PKG/"
 adb shell input keyevent HOME; sleep 3
