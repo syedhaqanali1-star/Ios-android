@@ -42,5 +42,4 @@
 
     <!-- The home screen: a shade over the wallpaper, so that white names read on any picture. -->
     <color name="home_scrim">#26000000</color>
-    <color name="home_field">#59FFFFFF</color>
 </resources>

@@ -3,7 +3,6 @@
 package app.duoshell.run;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
@@ -20,12 +19,12 @@ import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -269,6 +268,7 @@ public final class HomeActivity extends Activity {
             ImageView icon = new ImageView(this);
             icon.setImageDrawable(app.icon);
             icon.setContentDescription(app.name);
+            Glass.springs(icon);
             icon.setOnClickListener(v -> open(target));
             icon.setOnLongClickListener(v -> { menu(target); return true; });
             dock.addView(icon, new LinearLayout.LayoutParams(0, dp(ICON), 1));
@@ -298,7 +298,7 @@ public final class HomeActivity extends Activity {
         for (ShortcutInfo s : shortcuts) names.add(s.getShortLabel() == null ? s.getId() : s.getShortLabel());
         names.add(getString(R.string.home_app_info));
         names.add(getString(R.string.home_uninstall));
-        new AlertDialog.Builder(this).setTitle(app.name).setItems(names.toArray(new CharSequence[0]), (d, i) -> {
+        Glass.menu(this, app.name, names.toArray(new CharSequence[0]), face, (d, i) -> {
             if (i == shortcuts.size()) {
                 open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null)));
             } else if (i > shortcuts.size()) {
@@ -310,7 +310,7 @@ public final class HomeActivity extends Activity {
                     failed();
                 }
             }
-        }).show();
+        });
     }
 
     private void options() {
@@ -320,12 +320,12 @@ public final class HomeActivity extends Activity {
             getString(R.string.home_wallpaper),
             getString(R.string.home_change),
         };
-        new AlertDialog.Builder(this).setTitle(R.string.home_options).setItems(names, (d, i) -> {
+        Glass.menu(this, getString(R.string.home_options), names, face, (d, i) -> {
             if (i == 0) open(new Intent(this, SettingsActivity.class));
             else if (i == 1) prefs().edit().putBoolean(APPS_FIRST, !appsFirst()).apply();
             else if (i == 2) open(new Intent(Intent.ACTION_SET_WALLPAPER));
             else open(new Intent(Settings.ACTION_HOME_SETTINGS));
-        }).show();
+        });
     }
 
     // ---- the tiles ----
@@ -383,6 +383,7 @@ public final class HomeActivity extends Activity {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setShader(new BitmapShader(picture, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
         new Canvas(out).drawRoundRect(0, 0, size, size, size * 0.24f, size * 0.24f, paint);
+        Glass.rim(new Canvas(out), new RectF(0, 0, size, size), size * 0.24f, dp(1), 170);
         return new BitmapDrawable(getResources(), out);
     }
 
@@ -390,13 +391,6 @@ public final class HomeActivity extends Activity {
 
     private int dp(float v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
-    }
-
-    private GradientDrawable round(int color, float radius) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(getColor(color));
-        d.setCornerRadius(dp(radius));
-        return d;
     }
 
     private TextView text(float size) {
@@ -425,7 +419,7 @@ public final class HomeActivity extends Activity {
         makeDefault = text(15);
         makeDefault.setText(R.string.home_default);
         makeDefault.setGravity(Gravity.CENTER);
-        makeDefault.setBackground(round(R.color.home_field, 22));
+        Glass.pane(this, makeDefault, dp(22));
         makeDefault.setOnClickListener(v -> open(new Intent(Settings.ACTION_HOME_SETTINGS)));
         LinearLayout.LayoutParams at = wide(dp(44));
         at.setMargins(dp(20), 0, dp(20), dp(8));
@@ -441,7 +435,7 @@ public final class HomeActivity extends Activity {
         search.setTypeface(face);
         search.setSingleLine(true);
         search.setPadding(dp(16), 0, dp(16), 0);
-        search.setBackground(round(R.color.home_field, 14));
+        Glass.pane(this, search, dp(14));
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
@@ -464,7 +458,7 @@ public final class HomeActivity extends Activity {
 
         dots = text(13);
         dots.setGravity(Gravity.CENTER);
-        dots.setBackground(round(R.color.home_field, 16));
+        Glass.pane(this, dots, dp(16));
         dots.setPadding(dp(16), 0, dp(16), 0);
         dots.setOnClickListener(v -> searching(true));
         at = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32));
@@ -473,7 +467,7 @@ public final class HomeActivity extends Activity {
         root.addView(dots, at);
 
         dock = new LinearLayout(this);
-        dock.setBackground(round(R.color.home_field, 32));
+        Glass.pane(this, dock, dp(32));
         dock.setPadding(dp(8), dp(12), dp(8), dp(12));
         dock.setVisibility(View.GONE);
         at = wide(ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -555,6 +549,7 @@ public final class HomeActivity extends Activity {
         name.setPadding(dp(3), dp(5), dp(3), 0);
         name.setShadowLayer(dp(2), 0, dp(1), 0x80000000);
         cell.addView(name, wide(ViewGroup.LayoutParams.WRAP_CONTENT));
+        Glass.springs(cell);
         cell.setOnClickListener(v -> open(app));
         cell.setOnLongClickListener(v -> { menu(app); return true; });
         return cell;
