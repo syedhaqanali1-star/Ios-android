@@ -59,6 +59,11 @@ public final class DesktopActivity extends Activity {
     private static final String DOCK = "desk-dock";
     private static final int ICON = 56, BIG = 76, BAR = 32;
 
+    /** The one there is, and the screen it was opened on, for Dex to close it with that screen. */
+    static DesktopActivity open;
+    int shownOn;
+    private boolean askedFull;
+
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable read = this::read;
     private final List<App> apps = new ArrayList<>();
@@ -85,6 +90,8 @@ public final class DesktopActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        open = this;
+        shownOn = getWindowManager().getDefaultDisplay().getDisplayId();
         face = HomeActivity.plain();
         bold = Typeface.create(face, Typeface.BOLD);
         look = Look.key(this);
@@ -104,6 +111,7 @@ public final class DesktopActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (open == this) open = null;
         getSystemService(LauncherApps.class).unregisterCallback(changes);
         main.removeCallbacksAndMessages(null);
         super.onDestroy();
@@ -125,7 +133,32 @@ public final class DesktopActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
-        if (focus) bars();
+        if (!focus) return;
+        bars();
+        if (isInMultiWindowMode() && !askedFull) {
+            askedFull = true;
+            fill();
+        }
+    }
+
+    /** Out of a window, onto the whole screen: by Android's own request where there is one, else opened anew that way. */
+    private void fill() {
+        if (Build.VERSION.SDK_INT >= 34) {
+            requestFullscreenMode(FULLSCREEN_MODE_REQUEST_ENTER, new android.os.OutcomeReceiver<Void, Throwable>() {
+                @Override public void onResult(Void done) { bars(); }
+                @Override public void onError(Throwable e) { again(); }
+            });
+        } else {
+            again();
+        }
+    }
+
+    private void again() {
+        try {
+            startActivity(new Intent(this, DesktopActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), Dex.full(shownOn));
+        } catch (RuntimeException e) {
+            android.util.Log.w("DuoShell", "stays a window", e);
+        }
     }
 
     /** The whole screen; the phone's or DeX's own bars come back while the pointer or a finger pulls at the edge. */
@@ -148,7 +181,7 @@ public final class DesktopActivity extends Activity {
     @SuppressWarnings({"deprecation", "MissingSuperCall"})
     public void onBackPressed() {
         if (padOpen) pad(false);
-        else moveTaskToBack(true);
+        // Else nothing: there is nothing behind a desktop.
     }
 
     /** Typing on the desktop searches the apps. */
@@ -297,11 +330,12 @@ public final class DesktopActivity extends Activity {
     }
 
     private void deskMenu() {
-        CharSequence[] names = {getString(R.string.desk_apps), getString(R.string.desk_look), getString(R.string.desk_phone), getString(R.string.desk_leave)};
+        CharSequence[] names = {getString(R.string.desk_apps), getString(R.string.desk_look), getString(R.string.desk_phone), getString(R.string.desk_fill), getString(R.string.desk_leave)};
         Glass.menu(this, getString(R.string.desk_title), names, face, (d, i) -> {
             if (i == 0) pad(true);
             else if (i == 1) open(new Intent(this, SettingsActivity.class));
             else if (i == 2) open(new Intent(Settings.ACTION_SETTINGS));
+            else if (i == 3) fill();
             else moveTaskToBack(true);
         });
     }

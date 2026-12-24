@@ -144,6 +144,8 @@ public final class SettingsActivity extends Activity {
             Toast.makeText(this, R.string.set_gestures_how, Toast.LENGTH_LONG).show();
             go(Settings.ACTION_DISPLAY_SETTINGS);
         });
+        boolean desk = Dex.auto(this);
+        row(g, R.drawable.ic_apps, 0xFF14A3A8, R.string.set_desk, onOff(desk), false, v -> flip(Dex.AUTO, !desk));
         phone(g, R.drawable.ic_home, 0xFF5B6CFF, R.string.home_change, Settings.ACTION_HOME_SETTINGS, false);
         int y = scroll.getScrollY();
         scroll.removeAllViews();

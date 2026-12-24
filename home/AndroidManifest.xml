@@ -73,6 +73,7 @@
             android:resizeableActivity="true"
             android:enableOnBackInvokedCallback="false"
             android:taskAffinity="app.duoshell.home.desktop"
+            android:excludeFromRecents="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="stateHidden|adjustResize">
             <intent-filter>

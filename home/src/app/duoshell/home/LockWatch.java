@@ -37,6 +37,7 @@ public final class LockWatch extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        Dex.watch(this);
         IntentFilter off = new IntentFilter(Intent.ACTION_SCREEN_OFF);
         BroadcastReceiver watch = new BroadcastReceiver() {
             @Override public void onReceive(Context c, Intent i) { screenOff(); }
@@ -46,7 +47,7 @@ public final class LockWatch extends Application {
     }
 
     private void screenOff() {
-        if (!on(this) || !isDefaultHome(this)) return;
+        if (!on(this) || !isDefaultHome(this) || Dex.on(this)) return;  // the phone may sleep beside DeX
         int mode = getSystemService(AudioManager.class).getMode();
         if (mode != AudioManager.MODE_NORMAL) return;  // a call: its own screen stays
         try {

@@ -85,4 +85,6 @@
     <string name="desk_dock">Keep in the dock</string>
     <string name="desk_undock">Remove from the dock</string>
     <string name="desk_controls">Controls</string>
+    <string name="desk_fill">Fill the screen</string>
+    <string name="set_desk">Open the desktop with DeX</string>
 </resources>
