@@ -88,7 +88,7 @@ final class Icons {
             o.drawRect(all, p);
             p.setStyle(Paint.Style.STROKE);
             for (int i = 0; i < 4; i++) {  // the rounded edge, brightest outside
-                p.setShader(new LinearGradient(size * 0.1f, 0, size * 0.75f, size, new int[] {0x30FFFFFF, 0x05FFFFFF, 0x0A000000, 0x26FFFFFF}, new float[] {0, 0.35f, 0.65f, 1}, Shader.TileMode.CLAMP));
+                p.setShader(new LinearGradient(size * 0.1f, 0, size * 0.75f, size, new int[] {0x30FFFFFF, 0x05FFFFFF, 0x05FFFFFF, 0x26FFFFFF}, new float[] {0, 0.35f, 0.65f, 1}, Shader.TileMode.CLAMP));
                 p.setStrokeWidth(size * (0.05f + 0.045f * i));
                 o.drawPath(shape, p);
             }
@@ -116,8 +116,11 @@ final class Icons {
         if (filled(ground) < 0.5f) new Canvas(ground).drawColor(Color.WHITE, android.graphics.PorterDuff.Mode.DST_OVER);
         // An icon that is all mark keeps more of its body, or nothing of it could be told apart.
         float full = filled(mark);
-        p.setAlpha(pale(ground) ? 0x9E : 0xA8);
-        c.drawBitmap(ground, 0, 0, p);
+        // Full of colour above, clearer towards the foot, where the picture comes through.
+        p.setShader(new android.graphics.ComposeShader(new BitmapShader(ground, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP),
+                new LinearGradient(0, 0, 0, size, pale(ground) ? 0xEBFFFFFF : 0xF5FFFFFF, pale(ground) ? 0xA3FFFFFF : 0xBDFFFFFF, Shader.TileMode.CLAMP), android.graphics.PorterDuff.Mode.DST_IN));
+        c.drawRect(0, 0, size, size, p);
+        p.setShader(null);
         if (full > 0.9f) {
             p.setAlpha(0xD0);
             c.drawBitmap(mark, 0, 0, p);

@@ -62,6 +62,7 @@ final class Horizon extends View {
         p.setFontFeatureSettings("tnum");
         android.graphics.Path path = new android.graphics.Path();
         p.getTextPath(time, 0, time.length(), x, y, path);
+        path.op(path, new android.graphics.Path(), android.graphics.Path.Op.UNION);  // one outline: a digit's strokes lie over each other
         p.setFontFeatureSettings(null);
         float top = y - 62 * d;
         p.setShader(new LinearGradient(0, top, 0, y, new int[] {ink | 0xF0000000, ink | 0xB8000000, ink | 0x8C000000}, null, Shader.TileMode.CLAMP));
