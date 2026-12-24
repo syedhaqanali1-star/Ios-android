@@ -30,15 +30,17 @@ home; crashed
 echo "== carry an app onto another: a folder"
 A=$(at Calendar); B=$(at Clock); echo "Calendar $A to Clock $B"
 carry "$A" "$B"; sleep 3; shot folder-made 6; echo "Calendar now: [$(at Calendar)]"; [ -z "$(at Calendar)" ]
+echo "== weather"; tap "Tap to set your town"; adb shell input text "Boston,%sMA"; sleep 1; tap Find; sleep 5; dump; p=$(grep -E 'text="Boston  .*Massachusetts' build/u.xml | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2/' | awk '{print $1+60, $2+40}'); echo "Boston at $p"; adb exec-out screencap -p > $OUT/town.png; [ -n "$p" ]; adb shell input tap $p; shot weather 9
+dump; grep -oE 'content-desc="Boston[^"]*"' build/u.xml; grep -qE 'content-desc="Boston, -?[0-9]+°' build/u.xml; crashed
 echo "== customize"; look() { adb shell input swipe 540 300 540 300 1500; sleep 2; tap Customize; }
 look; shot settings 3; top | grep -q SettingsActivity; crashed
 for t in Smoke Frost Aurora Match; do tap $t; adb shell input keyevent BACK; shot theme-$t 4; top | grep -q HomeActivity; look; done
-tap Crystal; for i in Original Line Bubble; do tap $i; adb shell input keyevent BACK; shot icons-$i 6; look; done
-adb shell input swipe 540 1695 540 1690 50; dump; p=$(grep 'text="Glass"' build/u.xml | tail -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2/'); adb shell input tap $p; sleep 2; adb shell input keyevent BACK; sleep 4; crashed
+tap Crystal; for i in Original Line Bubble; do adb shell input swipe 900 1640 500 1640 400; sleep 2; tap $i; adb shell input keyevent BACK; shot icons-$i 6; look; done
+dump; p=$(grep 'text="Dark glass"' build/u.xml | tail -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2/'); adb shell input tap $p; sleep 2; adb shell input keyevent BACK; sleep 4; crashed
 row() { adb shell input swipe 900 1100 $1 1100 400; sleep 2; }
 look; row 200; tap Porcelain; sleep 4; adb shell input keyevent BACK; shot light 6; adb shell input swipe 540 1500 540 500 250; shot light-drawer 3; home
 look; row 500; dump; p=$(grep 'text="Aurora"' build/u.xml | tail -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2/'); adb shell input tap $p; sleep 2; adb shell input keyevent BACK; shot aurora 6
-adb shell input swipe 200 1500 950 1500 180; shot aurora-today 3; home; look; tap Living; adb shell input keyevent BACK; shot living 6; look; tap Flow; adb shell input keyevent BACK; sleep 4; crashed
+adb shell input swipe 200 1500 950 1500 180; shot aurora-today 3; home; look; tap Living; adb shell input keyevent BACK; shot living 6; look; tap Flow; adb shell input keyevent BACK; shot flow 6; look; tap Silk; adb shell input keyevent BACK; sleep 4; crashed
 echo "== at rest"; sleep 15; ticks() { adb shell "cat /proc/\$(pidof $PKG)/stat" | awk '{print $14+$15}'; }; a=$(ticks); sleep 30; b=$(ticks); echo "processor at rest: $((b-a)) hundredths of a second in 30 s"
 echo "== desktop"; adb shell wm size 1920x1080; adb shell wm density 160; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 0; sleep 5
 adb shell am start -n "$PKG/.DesktopActivity"; shot desktop 6; tap "All apps"; shot desktop-apps 2; adb shell input text cam; sleep 2; adb shell input keyevent ENTER; sleep 4

@@ -118,4 +118,33 @@
         <item quantity="one">%1$d new notification</item>
         <item quantity="other">%1$d new notifications</item>
     </plurals>
+    <string name="silk">Silk</string>
+    <string name="icons_night">Dark glass</string>
+    <string name="first_page">First page</string>
+    <string name="first_cards">Cards</string>
+    <string name="first_clock">Large clock, 4 × 6</string>
+    <string name="assistant">Assistant</string>
+    <string name="music">Music</string>
+    <string name="pictures">Pictures</string>
+    <string name="speak">Voice search</string>
+    <string name="search_dots">Search\u2026</string>
+    <string name="weather">Weather</string>
+    <string name="weather_set">Tap to set your town</string>
+    <string name="weather_wait">Waiting for the weather</string>
+    <string name="weather_where">Weather for which town?</string>
+    <string name="weather_town">Town, for example Boston, MA</string>
+    <string name="weather_find">Find</string>
+    <string name="weather_note">Only this town is sent, to Open-Meteo.com, which gives the weather.</string>
+    <string name="weather_off">No connection to the weather service</string>
+    <string name="weather_none">No town with that name</string>
+    <string name="weather_place">Weather</string>
+    <string name="weather_unit">Temperature</string>
+    <string name="clear">Clear</string>
+    <string name="partly">Partly cloudy</string>
+    <string name="cloudy">Cloudy</string>
+    <string name="fog">Fog</string>
+    <string name="rain">Rain</string>
+    <string name="snow">Snow</string>
+    <string name="storm">Storm</string>
+    <string name="charging">Charging</string>
 </resources>

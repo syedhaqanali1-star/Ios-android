@@ -132,6 +132,16 @@ public final class SettingsActivity extends Activity {
         g = group(all, R.string.home_screen);
         choices(g, Prefs.COLUMNS, new String[] {"4", "5"}, new int[] {R.string.four, R.string.five});
         flip(g, R.drawable.ic_info, R.string.labels, Prefs.LABELS);
+        boolean cards = Prefs.cards(this);
+        row(g, R.drawable.ic_home, R.string.first_page, getString(cards ? R.string.first_cards : R.string.first_clock), v -> put(Prefs.TOP, cards ? "clock" : "cards"));
+        if (cards) {
+            String town = Weather.town(this);
+            row(g, R.drawable.ic_spark, R.string.weather_place, town.isEmpty() ? getString(R.string.off) : town, v -> Weather.ask(ui, this::fill));
+            row(g, R.drawable.ic_info, R.string.weather_unit, Weather.fahrenheit(this) ? "\u00B0F" : "\u00B0C", v -> {
+                Prefs.of(this).edit().putBoolean("fahrenheit", !Weather.fahrenheit(this)).apply();
+                fill();
+            });
+        }
         boolean notes = "notes".equals(Prefs.text(this, Prefs.PULL));
         row(g, R.drawable.ic_search, R.string.swipe_down, getString(notes ? R.string.pull_notes : R.string.pull_search), v -> put(Prefs.PULL, notes ? "search" : "notes"));
         row(g, R.drawable.ic_apps, R.string.arrange, "", v -> ui.menu(getString(R.string.arrange_sure), new CharSequence[] {getString(R.string.arrange_yes), getString(R.string.cancel)}, i -> {
@@ -271,12 +281,12 @@ public final class SettingsActivity extends Activity {
         LinearLayout row = ui.row();
         row.setPadding(ui.dp(10), ui.dp(16), ui.dp(10), ui.dp(16));
         int w = ui.dp(80), h = ui.dp(148);
-        int[] names = {R.string.flow, R.string.living, R.string.aurora, R.string.graphite, R.string.porcelain};
+        int[] names = {R.string.silk, R.string.flow, R.string.living, R.string.aurora, R.string.graphite, R.string.porcelain};
         String now = Prefs.text(this, Prefs.SKY);
         for (int i = 0; i < Sky.KINDS.length; i++) {
             String kind = Sky.KINDS[i];
             ImageView v = new ImageView(this);
-            v.setImageDrawable(cropped(Sky.draw(kind, w, h, Sky.hour()), 18));
+            v.setImageDrawable(cropped(Sky.draw(kind, w, h, Sky.hour(), Prefs.accent(this)), 18));
             row.addView(labelled(v, w, h, getString(names[i]), kind.equals(now), () -> sky(kind)));
         }
         FrameLayout photo = new FrameLayout(this);
@@ -300,8 +310,8 @@ public final class SettingsActivity extends Activity {
         LinearLayout row = ui.row();
         row.setGravity(Gravity.CENTER);
         row.setPadding(ui.dp(4), ui.dp(16), ui.dp(4), ui.dp(16));
-        String[] all = {Prefs.GLASS, Prefs.ORIGINAL, Prefs.LINE, Prefs.BUBBLE};
-        int[] names = {R.string.icons_glass, R.string.original, R.string.line, R.string.bubble};
+        String[] all = {Prefs.NIGHT, Prefs.GLASS, Prefs.ORIGINAL, Prefs.LINE, Prefs.BUBBLE};
+        int[] names = {R.string.icons_night, R.string.icons_glass, R.string.original, R.string.line, R.string.bubble};
         String now = Prefs.text(this, Prefs.ICONS);
         for (int i = 0; i < all.length; i++) {
             String style = all[i];

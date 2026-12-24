@@ -79,6 +79,7 @@ public final class HomeActivity extends Activity {
     private Pager pager;
     private Today today;
     private Horizon horizon;
+    private Top top;
     private Drawer drawer;
     private Search search;
     private LinearLayout dock;
@@ -98,7 +99,7 @@ public final class HomeActivity extends Activity {
         @Override public void onPackagesUnavailable(String[] p, UserHandle u, boolean r) { load(); }
     };
     private final BroadcastReceiver minute = new BroadcastReceiver() {
-        @Override public void onReceive(Context c, Intent i) { if (horizon != null) horizon.invalidate(); }
+        @Override public void onReceive(Context c, Intent i) { tick(); }
     };
 
     @Override
@@ -146,7 +147,12 @@ public final class HomeActivity extends Activity {
         today.start();
         Notes.watch(dotsLater);
         showDots();
+        tick();
+    }
+
+    private void tick() {
         if (horizon != null) horizon.invalidate();
+        if (top != null) top.now();
     }
 
     @Override
@@ -338,7 +344,16 @@ public final class HomeActivity extends Activity {
         showDots();
     }
 
+    /** The search bar under the first page's apps. */
+    private int foot(int page) {
+        return page == 0 && Prefs.cards(this) ? ui.dp(64) : 0;
+    }
+
     private int head(int page) {
+        if (page == 0 && Prefs.cards(this)) {
+            int room = pager.getHeight() - foot(0);
+            return Math.max(room * 45 / 100, room - Store.UNDER * ui.dp(ICON + 38));
+        }
         // The clock takes what six rows of icons with their names leave over.
         return page == 0 ? Math.max(pager.getHeight() * 22 / 100, Math.min(ui.dp(226), pager.getHeight() - Store.ROWS * ui.dp(ICON + 27))) : ui.dp(8);
     }
@@ -346,8 +361,29 @@ public final class HomeActivity extends Activity {
     private View page(int p) {
         FrameLayout page = new FrameLayout(this);
         int head = head(p), rows = store.places(p) / store.columns, side = ui.dp(10);
-        int w = (pager.getWidth() - 2 * side) / store.columns, h = (pager.getHeight() - head) / rows;
-        if (p == 0) {
+        int w = (pager.getWidth() - 2 * side) / store.columns, h = (pager.getHeight() - head - foot(p)) / rows;
+        if (p == 0 && Prefs.cards(this)) {
+            top = new Top(ui, head, v -> { options(); return true; });
+            top.now();
+            page.addView(top, new FrameLayout.LayoutParams(Ui.FULL, head));
+            LinearLayout find = ui.row();
+            find.setPadding(ui.dp(20), 0, ui.dp(8), 0);
+            ui.pane(find, 26);
+            ui.press(find);
+            find.setContentDescription(getString(R.string.search_hint));
+            find.addView(ui.icon(R.drawable.ic_search, ui.t.accent, 0), Ui.at(ui.dp(20), ui.dp(20)));
+            TextView hint = ui.text(getString(R.string.search_dots), 17, ui.t.faint);
+            hint.setPadding(ui.dp(14), 0, 0, 0);
+            find.addView(hint, new LinearLayout.LayoutParams(0, Ui.WRAP, 1));
+            ImageView mic = ui.icon(R.drawable.ic_mic, ui.t.ink, 11);
+            mic.setContentDescription(getString(R.string.speak));
+            mic.setOnClickListener(v -> Top.speak(ui));
+            find.addView(mic, Ui.at(ui.dp(44), ui.dp(44)));
+            find.setOnClickListener(v -> searching(true, ""));
+            FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(Ui.FULL, ui.dp(52), Gravity.BOTTOM);
+            at.setMargins(ui.dp(16), 0, ui.dp(16), ui.dp(4));
+            page.addView(find, at);
+        } else if (p == 0) {
             horizon = new Horizon(ui, Math.min(1, head / (float) ui.dp(226)));
             horizon.taps(() -> ui.go(new Intent(AlarmClock.ACTION_SHOW_ALARMS)),
                     () -> ui.go(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)));
@@ -758,7 +794,7 @@ public final class HomeActivity extends Activity {
         stage.getLocationInWindow(b);
         int head = head(page), rows = store.places(page) / store.columns, side = ui.dp(10);
         float x = e.getX() + b[0] - a[0] - side, y = e.getY() + b[1] - a[1] - head;
-        float w = (pager.getWidth() - 2f * side) / store.columns, h = (pager.getHeight() - head) / (float) rows;
+        float w = (pager.getWidth() - 2f * side) / store.columns, h = (pager.getHeight() - head - foot(page)) / (float) rows;
         int col = Math.max(0, Math.min(store.columns - 1, (int) (x / w))), line = Math.max(0, Math.min(rows - 1, (int) (y / h)));
         int place = line * store.columns + col;
         if (page == c.page && place == c.place) return;

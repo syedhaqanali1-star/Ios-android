@@ -43,7 +43,7 @@ final class Theme {
                 int own = Color.HSVToColor(new float[] {seen[0], seen[1] < 0.08f ? seen[1] : 0.45f, 1});
                 return new Theme(tint & 0xFFFFFF | 0x8C000000, tint & 0xFFFFFF | 0x66000000, 0xC0, lightBehind, lightBehind, lightBehind ? deep(own) : own, 0.4f);
             case Prefs.CRYSTAL: return lightBehind ? new Theme(0x59FFFFFF, 0x33FFFFFF, 0xFF, true, true, deep(accent), 1)
-                    : new Theme(0x24101626, 0x3D0C101C, 0xFF, false, false, Sky.mix(accent, Color.WHITE, 0.45f), 1);
+                    : new Theme(seen[2] < 0.42f ? 0x38526A94 : 0x24101626, seen[2] < 0.42f ? 0x242C3C5C : 0x3D0C101C, 0xFF, false, false, Sky.mix(accent, Color.WHITE, 0.45f), 1);
             default: return new Theme(0x7A171A21, 0x8F0D0F14, 0xC0, false, lightBehind, accent, 0.4f);
         }
     }

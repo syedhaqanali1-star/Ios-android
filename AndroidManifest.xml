@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- New UI Home. It has no Internet permission: what it reads on the phone stays there. -->
+<!-- New UI Home. What it reads on the phone stays there: the Internet is asked only for the weather of the town the user typed in. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="app.newui.home">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="37" />
     <!-- Uninstalling an app from its menu; Android asks the user. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <!-- Only if the user allows them: people in the search; the lock screen and the desktop opening by themselves. -->

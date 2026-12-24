@@ -17,7 +17,7 @@ import java.util.Set;
 
 /** What lies where on the home screen: apps and folders in the places of the pages, and in the dock. */
 final class Store {
-    static final int DOCK = 5, ROWS = 6;
+    static final int DOCK = 5, ROWS = 6, UNDER = 3;
 
     /** An app, or a folder of apps where there is a name. */
     static final class Item {
@@ -52,8 +52,9 @@ final class Store {
         this.columns = columns;
     }
 
+    /** Under the cards of the first page there are three rows, else six. */
     int places(int page) {
-        return columns * ROWS;
+        return columns * (page == 0 && Prefs.cards(c) ? UNDER : ROWS);
     }
 
     void load(List<App> apps) {
@@ -191,10 +192,10 @@ final class Store {
         pages.add(new Item[places(0)]);
         Item[] first = pages.get(0);
         String[] wanted = {"gallery", "photos", "calendar", "clock", "settings", "play store", "youtube", "maps", "gmail", "whatsapp", "instagram", "weather", "notes", "music", "files"};
-        int n = 0;
+        int n = 0, full = Prefs.cards(c) ? places(0) : 4 * columns;
         for (String w : wanted) {
             for (App a : apps) {
-                if (n < 4 * columns && !used.contains(a) && a.key.contains(w)) {
+                if (n < full && !used.contains(a) && a.key.contains(w)) {
                     first[n++] = new Item(a);
                     used.add(a);
                     break;
@@ -202,7 +203,7 @@ final class Store {
             }
         }
         for (App a : apps) {
-            if (n >= 4 * columns) break;
+            if (n >= full) break;
             if (used.add(a)) first[n++] = new Item(a);
         }
         int[] groups = {R.string.group_social, R.string.group_games, R.string.group_entertainment, R.string.group_shopping, R.string.group_productivity,
@@ -213,7 +214,7 @@ final class Store {
             if (in.size() < 2) continue;
             used.addAll(in);
             Item folder = new Item(c.getString(g), in);
-            if (n < ROWS * columns) first[n++] = folder;
+            if (n < places(0)) first[n++] = folder;
             else add(folder);
         }
         save();

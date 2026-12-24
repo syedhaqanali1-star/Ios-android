@@ -21,7 +21,7 @@ import java.util.Calendar;
  * colours from the hour, from dawn over noon to night; the others stay as they are.
  */
 final class Sky {
-    static final String[] KINDS = {"flow", "living", "aurora", "graphite", "porcelain"};
+    static final String[] KINDS = {"silk", "flow", "living", "aurora", "graphite", "porcelain"};
 
     // The living sky through the day: the hour, then its colours from the top down.
     private static final float[] HOURS = {0, 5, 6.5f, 9, 13, 17, 19, 21, 24};
@@ -44,7 +44,7 @@ final class Sky {
             Bitmap photo = BitmapFactory.decodeFile(Prefs.photo(c).getPath());
             if (photo != null) b = crop(photo, w, h);
         }
-        if (b == null) b = draw(kind, w, h, hour());
+        if (b == null) b = draw(kind, w, h, hour(), Prefs.accent(c));
         cached = b;
         cachedMid = soften(b, 6, 2);
         cachedSoft = soften(b, 20, 3);
@@ -72,7 +72,8 @@ final class Sky {
                 Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * u), Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * u));
     }
 
-    static Bitmap draw(String kind, int w, int h, float hour) {
+    static Bitmap draw(String kind, int w, int h, float hour, int accent) {
+        if ("silk".equals(kind)) return Bitmap.createBitmap(Silk.paint(w, h, accent), w, h, Bitmap.Config.ARGB_8888);
         if ("flow".equals(kind)) {
             int k = w > 400 ? 2 : 1;  // slow colours: half the size does
             Bitmap b = Bitmap.createBitmap(Flow.paint(w / k, h / k), w / k, h / k, Bitmap.Config.ARGB_8888);

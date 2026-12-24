@@ -20,7 +20,7 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 
-/** An app's own icon in one of four styles: on glass in its own colour, as it is, as a mark in the accent on glass, or in a glass ball. */
+/** An app's own icon in one of five styles: on dark or clear glass in its own colour, as it is, as a mark in the accent on glass, or in a glass ball. */
 final class Icons {
     private Icons() { }
 
@@ -30,7 +30,7 @@ final class Icons {
         Canvas c = new Canvas(face), o = new Canvas(out);
         RectF all = new RectF(0, 0, size, size);
         AdaptiveIconDrawable layers = own instanceof AdaptiveIconDrawable ? (AdaptiveIconDrawable) own : null;
-        boolean line = Prefs.LINE.equals(style), ball = Prefs.BUBBLE.equals(style), glass = Prefs.GLASS.equals(style);
+        boolean line = Prefs.LINE.equals(style), ball = Prefs.BUBBLE.equals(style), night = Prefs.NIGHT.equals(style), glass = night || Prefs.GLASS.equals(style);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         if (line) {
             p.setShader(new LinearGradient(0, 0, 0, size, 0x8022262F, 0xA612151B, Shader.TileMode.CLAMP));
@@ -56,7 +56,8 @@ final class Icons {
                 p.setColorFilter(null);
             }
         } else if (glass) {
-            glass(c, layers, own, size);
+            if (night) night(c, layers, own, size);
+            else glass(c, layers, own, size);
         } else if (layers != null) {
             c.drawColor(Color.WHITE);
             layer(c, layers.getBackground(), size);
@@ -82,20 +83,20 @@ final class Icons {
         }
         if (glass) {
             // A thick tile: light gathers at its lower edge, lies on its upper half, and runs round its rim.
-            p.setShader(new RadialGradient(size * 0.5f, size * 1.12f, size * 0.62f, 0x59FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+            p.setShader(new RadialGradient(size * 0.5f, size * 1.12f, size * 0.62f, night ? 0x24FFFFFF : 0x59FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
             o.drawRect(all, p);
-            p.setShader(new LinearGradient(0, 0, size * 0.45f, size * 0.75f, new int[] {0x59FFFFFF, 0x14FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+            p.setShader(new LinearGradient(0, 0, size * 0.45f, size * 0.75f, new int[] {night ? 0x2EFFFFFF : 0x59FFFFFF, night ? 0x0AFFFFFF : 0x14FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
             o.drawRect(all, p);
             p.setStyle(Paint.Style.STROKE);
             for (int i = 0; i < 4; i++) {  // the rounded edge, brightest outside
-                p.setShader(new LinearGradient(size * 0.1f, 0, size * 0.75f, size, new int[] {0x30FFFFFF, 0x05FFFFFF, 0x05FFFFFF, 0x26FFFFFF}, new float[] {0, 0.35f, 0.65f, 1}, Shader.TileMode.CLAMP));
+                p.setShader(new LinearGradient(size * 0.1f, 0, size * 0.75f, size, new int[] {night ? 0x18FFFFFF : 0x30FFFFFF, 0x05FFFFFF, 0x05FFFFFF, night ? 0x10FFFFFF : 0x26FFFFFF}, new float[] {0, 0.35f, 0.65f, 1}, Shader.TileMode.CLAMP));
                 p.setStrokeWidth(size * (0.05f + 0.045f * i));
                 o.drawPath(shape, p);
             }
         }
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(Math.max(1.5f, size / 34f));
-        p.setShader(new LinearGradient(0, 0, size * 0.7f, size, new int[] {ball || glass ? 0xF2FFFFFF : 0x99FFFFFF, glass ? 0x33FFFFFF : 0x14FFFFFF, glass ? 0xB3FFFFFF : 0x4DFFFFFF}, null, Shader.TileMode.CLAMP));
+        p.setShader(new LinearGradient(0, 0, size * 0.7f, size, new int[] {night ? 0x99C8DCFF : ball || glass ? 0xF2FFFFFF : 0x99FFFFFF, night ? 0x2EC8DCFF : glass ? 0x33FFFFFF : 0x14FFFFFF, night ? 0x66C8DCFF : glass ? 0xB3FFFFFF : 0x4DFFFFFF}, null, Shader.TileMode.CLAMP));
         o.drawPath(shape, p);
         o.restore();
         return new BitmapDrawable(context.getResources(), out);
@@ -135,6 +136,107 @@ final class Icons {
         c.drawBitmap(shade, off[0], off[1] + size * 0.03f, p);
         p.setColor(0xFFFFFFFF);
         c.drawBitmap(mark, 0, 0, p);
+    }
+
+    /**
+     * Dark glass with the icon's mark on it in its own colours. A ground of one strong colour stays, as
+     * deep glass of that colour; a ground that is a picture itself stands on the dark glass as a disc.
+     */
+    private static void night(Canvas c, AdaptiveIconDrawable layers, Drawable own, int size) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        Paint tile = new Paint();
+        tile.setShader(new LinearGradient(0, 0, 0, size, 0xB82A3A56, 0xD90A101E, Shader.TileMode.CLAMP));
+        Bitmap ground = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888), mark = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        if (layers == null) {
+            if (own == null) {
+                c.drawPaint(tile);
+                return;
+            }
+            own.setBounds(0, 0, size, size);
+            own.draw(new Canvas(mark));
+            if (filled(mark) > 0.74f) {  // a tile of its own
+                plate(c, own, size);
+                return;
+            }
+            c.drawPaint(tile);
+            int in = size / 6;
+            own.setBounds(in, in, size - in, size - in);
+            own.draw(c);
+            return;
+        }
+        layer(new Canvas(ground), layers.getBackground(), size);
+        layer(new Canvas(mark), layers.getForeground(), size);
+        float full = filled(mark);
+        int[] g = ground(ground);  // its colour, and how much it varies
+        boolean picture = g[1] > 26 && filled(ground) > 0.5f, plain = filled(ground) < 0.5f;
+        int hi = Math.max(Color.red(g[0]), Math.max(Color.green(g[0]), Color.blue(g[0]))), lo = Math.min(Color.red(g[0]), Math.min(Color.green(g[0]), Color.blue(g[0])));
+        boolean strong = !plain && hi - lo > 60;
+        if (full > 0.8f || picture) {
+            Bitmap whole = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            Canvas w = new Canvas(whole);
+            w.drawBitmap(ground, 0, 0, p);
+            w.drawBitmap(mark, 0, 0, p);
+            if (full > 0.8f) {
+                c.drawBitmap(whole, 0, 0, p);
+                return;
+            }
+            c.drawPaint(tile);
+            android.graphics.Matrix m = new android.graphics.Matrix();
+            m.setScale(0.80f, 0.80f, size / 2f, size / 2f);
+            BitmapShader s = new BitmapShader(whole, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            s.setLocalMatrix(m);
+            p.setShader(s);
+            c.drawCircle(size / 2f, size / 2f, size * 0.335f, p);
+            return;
+        }
+        if (strong) {
+            p.setShader(new LinearGradient(0, 0, 0, size, Sky.mix(g[0], 0xFFFFFFFF, 0.10f), Sky.mix(g[0], 0xFF000000, 0.32f), Shader.TileMode.CLAMP));
+            c.drawPaint(p);
+            p.setShader(null);
+        } else {
+            c.drawPaint(tile);
+            // A dark mark was drawn for a light ground: a grey one turns light, a coloured one is lifted.
+            int k = ink(mark);
+            hi = Math.max(Color.red(k), Math.max(Color.green(k), Color.blue(k)));
+            lo = Math.min(Color.red(k), Math.min(Color.green(k), Color.blue(k)));
+            if (hi < 120 && hi - lo < 40) p.setColorFilter(new ColorMatrixColorFilter(new float[] {-1, 0, 0, 0, 250, 0, -1, 0, 0, 250, 0, 0, -1, 0, 252, 0, 0, 0, 1, 0}));
+            else if (Color.red(k) * 0.3f + Color.green(k) * 0.59f + Color.blue(k) * 0.11f < 105)
+                p.setColorFilter(new ColorMatrixColorFilter(new float[] {0.8f, 0, 0, 0, 48, 0, 0.8f, 0, 0, 48, 0, 0, 0.8f, 0, 50, 0, 0, 0, 1, 0}));
+        }
+        c.drawBitmap(mark, 0, 0, p);
+    }
+
+    /** The mean colour of the middle of a picture, and its mean distance from that. */
+    private static int[] ground(Bitmap b) {
+        Bitmap s = Bitmap.createScaledBitmap(b, 12, 12, true);
+        long r = 0, g = 0, bl = 0;
+        int n = 0, far = 0;
+        for (int x = 2; x < 10; x++) for (int y = 2; y < 10; y++) {
+            int p = s.getPixel(x, y);
+            r += Color.red(p);
+            g += Color.green(p);
+            bl += Color.blue(p);
+            n++;
+        }
+        int mean = Color.rgb((int) (r / n), (int) (g / n), (int) (bl / n));
+        for (int x = 2; x < 10; x++) for (int y = 2; y < 10; y++) {
+            int p = s.getPixel(x, y);
+            far += (Math.abs(Color.red(p) - Color.red(mean)) + Math.abs(Color.green(p) - Color.green(mean)) + Math.abs(Color.blue(p) - Color.blue(mean))) / 3;
+        }
+        return new int[] {mean, far / n};
+    }
+
+    private static int ink(Bitmap b) {
+        long r = 0, g = 0, bl = 0, n = 0;
+        for (int x = 0; x < b.getWidth(); x += 3) for (int y = 0; y < b.getHeight(); y += 3) {
+            int p = b.getPixel(x, y);
+            if (Color.alpha(p) < 128) continue;
+            r += Color.red(p);
+            g += Color.green(p);
+            bl += Color.blue(p);
+            n++;
+        }
+        return n == 0 ? Color.WHITE : Color.rgb((int) (r / n), (int) (g / n), (int) (bl / n));
     }
 
     private static boolean pale(Bitmap b) {
