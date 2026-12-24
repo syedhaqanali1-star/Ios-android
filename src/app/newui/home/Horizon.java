@@ -53,6 +53,32 @@ final class Horizon extends View {
         return super.onTouchEvent(e);
     }
 
+    /** The time as glass: bright where the light falls on it, clear below, with a lit edge. */
+    private void digits(Canvas c, String time, float x, float y, float d) {
+        int ink = ui.t.over & 0xFFFFFF;
+        boolean white = ui.t.over == 0xFFFFFFFF;
+        p.setTypeface(ui.medium);
+        p.setTextSize(84 * d);
+        p.setFontFeatureSettings("tnum");
+        android.graphics.Path path = new android.graphics.Path();
+        p.getTextPath(time, 0, time.length(), x, y, path);
+        p.setFontFeatureSettings(null);
+        float top = y - 62 * d;
+        p.setShader(new LinearGradient(0, top, 0, y, new int[] {ink | 0xF0000000, ink | 0xB8000000, ink | 0x8C000000}, null, Shader.TileMode.CLAMP));
+        p.setShadowLayer(9 * d, 0, 3 * d, white ? 0x47000018 : 0x1F203050);
+        c.drawPath(path, p);
+        p.clearShadowLayer();
+        c.save();
+        c.clipPath(path);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(3 * d);
+        p.setShader(new LinearGradient(0, top, 14 * d, y, new int[] {white ? 0xFFFFFFFF : ink | 0xFF000000, ink | 0x26000000, white ? 0xE6FFFFFF : ink | 0xC0000000}, null, Shader.TileMode.CLAMP));
+        c.drawPath(path, p);
+        p.setStyle(Paint.Style.FILL);
+        c.restore();
+        p.setShader(null);
+    }
+
     private static String pattern(Locale l, String s) {
         return DateFormat.getBestDateTimePattern(l, s);
     }
@@ -100,10 +126,9 @@ final class Horizon extends View {
         boolean full = DateFormat.is24HourFormat(getContext());
         p.setTextAlign(Paint.Align.CENTER);
         p.setColor(ui.t.over);
-        p.setTypeface(ui.light);
-        p.setTextSize(78 * d);
-        float y = base + 66 * d;
-        c.drawText(DateFormat.format(full ? "HH:mm" : "h:mm", now).toString(), w / 2, y, p);
+        float y = base + 68 * d;
+        digits(c, DateFormat.format(full ? "HH:mm" : "h:mm", now).toString(), w / 2, y, d);
+        p.setColor(ui.t.over);
         p.setTypeface(ui.bold);
         p.setTextSize(16 * d);
         y += 29 * d;

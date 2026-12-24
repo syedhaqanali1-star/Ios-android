@@ -16,8 +16,8 @@ final class Prefs {
     static final String THEME = "theme", ACCENT = "accent", SKY = "sky", ICONS = "icons", COLUMNS = "columns", LABELS = "labels",
             PULL = "pull", LOCK = "lock", LOCK_TEXT = "lock-text", DEX = "dex", LAYOUT = "layout", DOCK = "dock", NOTE = "note",
             WIDGETS = "widgets", DESK = "desk-dock";
-    static final String SMOKE = "smoke", FROST = "frost", AURORA = "aurora", AUTO = "auto";
-    static final String ORIGINAL = "original", LINE = "line", BUBBLE = "bubble";
+    static final String CRYSTAL = "crystal", SMOKE = "smoke", FROST = "frost", AURORA = "aurora", AUTO = "auto";
+    static final String GLASS = "glass", ORIGINAL = "original", LINE = "line", BUBBLE = "bubble";
     static final String PHOTO = "photo";
     static final int[] ACCENTS = {0xFF6FB7FF, 0xFF5FE0C2, 0xFFA5E36A, 0xFFFFCB57, 0xFFFF9566, 0xFFFF7D9C, 0xFFB79BFF, 0xFFE6EAF2};
 
@@ -34,9 +34,9 @@ final class Prefs {
     static String text(Context c, String key) {
         String other = "";
         switch (key) {
-            case THEME: other = SMOKE; break;
-            case SKY: other = "living"; break;
-            case ICONS: other = ORIGINAL; break;
+            case THEME: other = CRYSTAL; break;
+            case SKY: other = "flow"; break;
+            case ICONS: other = GLASS; break;
             case PULL: other = "search"; break;
             default: break;
         }

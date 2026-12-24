@@ -21,7 +21,7 @@ import java.util.Calendar;
  * colours from the hour, from dawn over noon to night; the others stay as they are.
  */
 final class Sky {
-    static final String[] KINDS = {"living", "aurora", "graphite", "porcelain"};
+    static final String[] KINDS = {"flow", "living", "aurora", "graphite", "porcelain"};
 
     // The living sky through the day: the hour, then its colours from the top down.
     private static final float[] HOURS = {0, 5, 6.5f, 9, 13, 17, 19, 21, 24};
@@ -31,7 +31,7 @@ final class Sky {
         {0xFF2B2F6B, 0xFFA45583, 0xFFF38F63}, {0xFF0B1030, 0xFF2A2A62, 0xFF5B4A86}, {0xFF060A1C, 0xFF0F1A3E, 0xFF23346B}};
 
     private static String cachedKey;
-    private static Bitmap cached, cachedSoft;
+    private static Bitmap cached, cachedMid, cachedSoft;
 
     private Sky() { }
 
@@ -46,7 +46,8 @@ final class Sky {
         }
         if (b == null) b = draw(kind, w, h, hour());
         cached = b;
-        cachedSoft = soften(b);
+        cachedMid = soften(b, 6, 2);
+        cachedSoft = soften(b, 20, 3);
         cachedKey = key;
         return b;
     }
@@ -54,6 +55,11 @@ final class Sky {
     /** The last picture out of focus and small: what glass over it shows. */
     static synchronized Bitmap soft() {
         return cachedSoft;
+    }
+
+    /** The same, less far out of focus: what the clearest glass shows. */
+    static synchronized Bitmap mid() {
+        return cachedMid;
     }
 
     static float hour() {
@@ -67,6 +73,11 @@ final class Sky {
     }
 
     static Bitmap draw(String kind, int w, int h, float hour) {
+        if ("flow".equals(kind)) {
+            int k = w > 400 ? 2 : 1;  // slow colours: half the size does
+            Bitmap b = Bitmap.createBitmap(Flow.paint(w / k, h / k), w / k, h / k, Bitmap.Config.ARGB_8888);
+            return k == 1 ? b : Bitmap.createScaledBitmap(b, w, h, true);
+        }
         int[] sky;
         int glow, sheet;
         float gx, gy;
@@ -133,12 +144,12 @@ final class Sky {
         return out;
     }
 
-    private static Bitmap soften(Bitmap b) {
-        int w = Math.max(8, b.getWidth() / 20), h = Math.max(8, b.getHeight() / 20);
-        Bitmap s = Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(b, w * 4, h * 4, true), w, h, true).copy(Bitmap.Config.ARGB_8888, true);
+    private static Bitmap soften(Bitmap b, int less, int turns) {
+        int w = Math.max(8, b.getWidth() / less), h = Math.max(8, b.getHeight() / less);
+        Bitmap s = Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(b, Math.min(b.getWidth(), w * 4), Math.min(b.getHeight(), h * 4), true), w, h, true).copy(Bitmap.Config.ARGB_8888, true);
         int[] px = new int[w * h], to = new int[w * h];
         s.getPixels(px, 0, w, 0, 0, w, h);
-        for (int turn = 0; turn < 3; turn++) {
+        for (int turn = 0; turn < turns; turn++) {
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) {
                     int r = 0, g = 0, bl = 0;

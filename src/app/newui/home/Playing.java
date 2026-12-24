@@ -42,7 +42,7 @@ final class Playing extends LinearLayout {
         sessions = ui.a.getSystemService(MediaSessionManager.class);
         setGravity(Gravity.CENTER_VERTICAL);
         setPadding(ui.dp(12), ui.dp(12), ui.dp(8), ui.dp(12));
-        ui.clear(this, 26);
+        ui.pane(this, 26);
         art = new ImageView(ui.a);
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
         ui.lit(art, 16);

@@ -20,7 +20,7 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 
-/** An app's own icon in one of three styles: as it is, as a mark in the accent on glass, or in a glass ball. */
+/** An app's own icon in one of four styles: on glass in its own colour, as it is, as a mark in the accent on glass, or in a glass ball. */
 final class Icons {
     private Icons() { }
 
@@ -30,7 +30,7 @@ final class Icons {
         Canvas c = new Canvas(face), o = new Canvas(out);
         RectF all = new RectF(0, 0, size, size);
         AdaptiveIconDrawable layers = own instanceof AdaptiveIconDrawable ? (AdaptiveIconDrawable) own : null;
-        boolean line = Prefs.LINE.equals(style), ball = Prefs.BUBBLE.equals(style);
+        boolean line = Prefs.LINE.equals(style), ball = Prefs.BUBBLE.equals(style), glass = Prefs.GLASS.equals(style);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         if (line) {
             p.setShader(new LinearGradient(0, 0, 0, size, 0x8022262F, 0xA612151B, Shader.TileMode.CLAMP));
@@ -55,6 +55,8 @@ final class Icons {
                 c.drawBitmap(mark, 0, 0, p);
                 p.setColorFilter(null);
             }
+        } else if (glass) {
+            glass(c, layers, own, size);
         } else if (layers != null) {
             c.drawColor(Color.WHITE);
             layer(c, layers.getBackground(), size);
@@ -78,12 +80,63 @@ final class Icons {
             p.setShader(new RadialGradient(size * 0.5f, size * 1.02f, size * 0.42f, 0x8CFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
             o.drawRect(all, p);
         }
+        if (glass) {
+            // A thick tile: light gathers at its lower edge, lies on its upper half, and runs round its rim.
+            p.setShader(new RadialGradient(size * 0.5f, size * 1.12f, size * 0.62f, 0x59FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+            o.drawRect(all, p);
+            p.setShader(new LinearGradient(0, 0, size * 0.45f, size * 0.75f, new int[] {0x59FFFFFF, 0x14FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+            o.drawRect(all, p);
+            p.setStyle(Paint.Style.STROKE);
+            for (int i = 0; i < 4; i++) {  // the rounded edge, brightest outside
+                p.setShader(new LinearGradient(size * 0.1f, 0, size * 0.75f, size, new int[] {0x30FFFFFF, 0x05FFFFFF, 0x0A000000, 0x26FFFFFF}, new float[] {0, 0.35f, 0.65f, 1}, Shader.TileMode.CLAMP));
+                p.setStrokeWidth(size * (0.05f + 0.045f * i));
+                o.drawPath(shape, p);
+            }
+        }
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(Math.max(1.5f, size / 34f));
-        p.setShader(new LinearGradient(0, 0, size * 0.7f, size, new int[] {ball ? 0xE6FFFFFF : 0x99FFFFFF, 0x14FFFFFF, 0x4DFFFFFF}, null, Shader.TileMode.CLAMP));
+        p.setShader(new LinearGradient(0, 0, size * 0.7f, size, new int[] {ball || glass ? 0xF2FFFFFF : 0x99FFFFFF, glass ? 0x33FFFFFF : 0x14FFFFFF, glass ? 0xB3FFFFFF : 0x4DFFFFFF}, null, Shader.TileMode.CLAMP));
         o.drawPath(shape, p);
         o.restore();
         return new BitmapDrawable(context.getResources(), out);
+    }
+
+    /** The icon's own ground as coloured glass, and its mark standing over it, with a shadow on the glass. */
+    private static void glass(Canvas c, AdaptiveIconDrawable layers, Drawable own, int size) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        Bitmap ground = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888), mark = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        if (layers == null) {
+            if (own != null) plate(new Canvas(ground), own, size);
+            p.setAlpha(0xD0);
+            c.drawBitmap(ground, 0, 0, p);
+            return;
+        }
+        layer(new Canvas(ground), layers.getBackground(), size);
+        layer(new Canvas(mark), layers.getForeground(), size);
+        if (filled(ground) < 0.5f) new Canvas(ground).drawColor(Color.WHITE, android.graphics.PorterDuff.Mode.DST_OVER);
+        // An icon that is all mark keeps more of its body, or nothing of it could be told apart.
+        float full = filled(mark);
+        p.setAlpha(pale(ground) ? 0x9E : 0xA8);
+        c.drawBitmap(ground, 0, 0, p);
+        if (full > 0.9f) {
+            p.setAlpha(0xD0);
+            c.drawBitmap(mark, 0, 0, p);
+            return;
+        }
+        int[] off = new int[2];
+        Paint blur = new Paint();
+        blur.setMaskFilter(new android.graphics.BlurMaskFilter(size * 0.04f, android.graphics.BlurMaskFilter.Blur.NORMAL));
+        Bitmap shade = mark.extractAlpha(blur, off);
+        p.setAlpha(255);
+        p.setColor(0x4D000000);
+        c.drawBitmap(shade, off[0], off[1] + size * 0.03f, p);
+        p.setColor(0xFFFFFFFF);
+        c.drawBitmap(mark, 0, 0, p);
+    }
+
+    private static boolean pale(Bitmap b) {
+        int p = Bitmap.createScaledBitmap(b, 1, 1, true).getPixel(0, 0);
+        return Color.red(p) + Color.green(p) + Color.blue(p) > 660;
     }
 
     /** A superellipse, as wide as the box. */

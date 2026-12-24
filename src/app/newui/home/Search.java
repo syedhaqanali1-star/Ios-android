@@ -148,7 +148,7 @@ final class Search extends FrameLayout {
         if (sum != null) {
             LinearLayout card = card(R.string.result);
             TextView v = ui.text("= " + sum, 34, ui.t.ink);
-            v.setTypeface(ui.light);
+            v.setTypeface(ui.medium);
             v.setPadding(ui.dp(18), ui.dp(4), ui.dp(18), ui.dp(16));
             card.addView(v);
             card.setOnClickListener(x -> {

@@ -362,7 +362,7 @@ public final class DesktopActivity extends Activity {
         String sum = Sum.of(field.getText().toString());
         if (sum != null) {
             TextView v = ui.text("= " + sum, 30, ui.t.ink);
-            v.setTypeface(ui.light);
+            v.setTypeface(ui.medium);
             v.setPadding(ui.dp(16), ui.dp(14), 0, ui.dp(14));
             grid.addView(v);
         }

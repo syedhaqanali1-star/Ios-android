@@ -34,7 +34,7 @@ final class Cards {
 
     static LinearLayout titled(Ui ui, int name) {
         LinearLayout card = ui.column();
-        ui.clear(card, 26);
+        ui.pane(card, 26);
         TextView head = ui.text(ui.a.getString(name), 13, ui.t.accent);
         head.setTypeface(ui.bold);
         head.setPadding(ui.dp(18), ui.dp(16), ui.dp(18), ui.dp(6));
@@ -111,7 +111,7 @@ final class Cards {
 
     static View month(Ui ui) {
         LinearLayout card = ui.column();
-        ui.clear(card, 26);
+        ui.pane(card, 26);
         View days = new Month(ui);
         card.addView(days, Ui.at(Ui.FULL, ui.dp(236)));
         card.setOnClickListener(v -> ui.go(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)));

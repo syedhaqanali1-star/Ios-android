@@ -51,11 +51,13 @@
     <string name="customize">Customize</string>
     <string name="phone_settings">Phone settings</string>
     <string name="glass">Glass</string>
+    <string name="crystal">Crystal</string>
     <string name="smoke">Smoke</string>
     <string name="frost">Frost</string>
     <string name="aurora">Aurora</string>
     <string name="auto">Match</string>
     <string name="wallpaper">Wallpaper</string>
+    <string name="flow">Flow</string>
     <string name="living">Living</string>
     <string name="graphite">Graphite</string>
     <string name="porcelain">Porcelain</string>
@@ -63,6 +65,7 @@
     <string name="icon_style">Icons</string>
     <string name="original">Original</string>
     <string name="line">Line</string>
+    <string name="icons_glass">Glass</string>
     <string name="bubble">Bubble</string>
     <string name="home_screen">Home screen</string>
     <string name="four">4 columns</string>

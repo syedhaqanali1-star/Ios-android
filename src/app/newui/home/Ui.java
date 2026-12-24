@@ -46,9 +46,9 @@ final class Ui {
     static final int FULL = ViewGroup.LayoutParams.MATCH_PARENT, WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
 
     final Activity a;
-    final Bitmap picture, soft;
+    final Bitmap picture, mid, soft;
     final Theme t;
-    final Typeface light, regular, bold;
+    final Typeface medium, regular, bold;
     private final float density;
 
     Ui(Activity a) {
@@ -56,9 +56,10 @@ final class Ui {
         DisplayMetrics m = a.getResources().getDisplayMetrics();
         density = m.density;
         picture = Sky.picture(a, Math.max(320, m.widthPixels), Math.max(320, realHeight(a, m)));
+        mid = Sky.mid();
         soft = Sky.soft();
         t = Theme.of(a, soft);
-        light = face(300);
+        medium = face(500);
         regular = face(400);
         bold = face(600);
     }
@@ -154,11 +155,28 @@ final class Ui {
 
     /** Glass that stays where it is: it shows the picture behind it out of focus, in its place. */
     void glass(View v, float radius) {
-        v.setBackground(new Pane(v, dp(radius), soft, false));
-        clip(v, dp(radius));
+        pane(v, radius);
+        v.setElevation(dp(7));
     }
 
-    /** Glass that moves, or lies over other glass: clear, as a moving blur would have to be drawn again and again. */
+    /** The same without a shadow, for glass on a page that is scrolled or turned. */
+    void pane(View v, float radius) {
+        Pane p = new Pane(v, dp(radius), soft, false);
+        v.setBackground(p);
+        clip(v, dp(radius));
+        if (Build.VERSION.SDK_INT < 33) return;
+        // Where the glass is moved, the picture stays: it is drawn anew for its new place.
+        android.view.ViewTreeObserver.OnPreDrawListener watch = () -> {
+            if (v.isShown() && p.moved()) v.invalidate();
+            return true;
+        };
+        v.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View w) { w.getViewTreeObserver().addOnPreDrawListener(watch); }
+            @Override public void onViewDetachedFromWindow(View w) { w.getViewTreeObserver().removeOnPreDrawListener(watch); }
+        });
+    }
+
+    /** Glass on a screen that is out of focus already, or on other glass: only its tint and its edge. */
     void clear(View v, float radius) {
         v.setBackground(new Pane(v, dp(radius), null, false));
         clip(v, dp(radius));
@@ -186,13 +204,15 @@ final class Ui {
         private final Paint back, fill = new Paint(Paint.ANTI_ALIAS_FLAG), edge = new Paint(Paint.ANTI_ALIAS_FLAG), glow = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final BitmapShader behind;
         private final Matrix m = new Matrix();
-        private final int[] place = new int[2];
+        private final int[] place = new int[2], now = new int[2];
+        private final Lens lens;
         private final RectF at = new RectF();
 
         Pane(View v, float radius, Bitmap soft, boolean chosen) {
             this.v = v;
             this.radius = radius;
             this.chosen = chosen;
+            lens = soft != null && Build.VERSION.SDK_INT >= 33 ? new Lens(picture, mid, soft, t, density) : null;
             behind = soft == null ? null : new BitmapShader(soft, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
             back = behind == null ? null : new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
             if (back != null) back.setShader(behind);
@@ -203,7 +223,7 @@ final class Ui {
         @Override
         protected void onBoundsChange(Rect b) {
             at.set(b);
-            int up = chosen ? t.accent & 0xFFFFFF | 0xD9000000 : t.top, down = chosen ? t.accent & 0xFFFFFF | 0xB3000000 : t.bottom;
+            int up = chosen ? t.accent & 0xFFFFFF | 0xD9000000 : behind == null ? t.thinTop : t.top, down = chosen ? t.accent & 0xFFFFFF | 0xB3000000 : behind == null ? t.thinBottom : t.bottom;
             fill.setShader(new LinearGradient(0, at.top, 0, at.bottom, up, down, Shader.TileMode.CLAMP));
             // A soft light slants in from the upper left corner.
             glow.setShader(new LinearGradient(at.left, at.top, at.left + Math.min(at.width(), 260 * density), at.top + Math.min(at.height(), 160 * density),
@@ -212,9 +232,22 @@ final class Ui {
                     new int[] {Color.argb(t.rim, 255, 255, 255), Color.argb(t.rim / 6, 255, 255, 255), Color.argb(t.rim / 2, 255, 255, 255)}, null, Shader.TileMode.CLAMP));
         }
 
+        boolean moved() {
+            v.getLocationInWindow(now);
+            return now[0] != place[0] || now[1] != place[1];
+        }
+
         @Override
         public void draw(Canvas c) {
             float r = Math.min(radius, Math.min(at.width(), at.height()) / 2);
+            if (lens != null && c.isHardwareAccelerated() && !at.isEmpty()) {
+                View root = v.getRootView();
+                v.getLocationInWindow(place);
+                lens.lay(at.width(), at.height(), r, place[0], place[1], root.getWidth(), root.getHeight());
+                back.setShader(lens.shader);
+                c.drawRoundRect(at, r, r, back);
+                return;
+            }
             if (back != null) {
                 View root = v.getRootView();
                 v.getLocationInWindow(place);
@@ -223,6 +256,7 @@ final class Ui {
                 m.setScale(sx, sy);
                 m.postTranslate(-place[0] - (s - 1) * (place[0] + at.width() / 2), -place[1] - (s - 1) * (place[1] + at.height() / 2));
                 behind.setLocalMatrix(m);
+                back.setShader(behind);
                 c.drawRoundRect(at, r, r, back);
             }
             c.drawRoundRect(at, r, r, fill);

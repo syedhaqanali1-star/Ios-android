@@ -407,7 +407,7 @@ public final class HomeActivity extends Activity {
         for (App a : item.apps) in.append(a.pkg()).append(' ');
         if (item.folder()) {
             FrameLayout box = new FrameLayout(this);
-            ui.clear(box, 19);
+            ui.pane(box, 19);
             int small = ui.dp(20), gap = ui.dp(4), from = (ui.dp(ICON) - 2 * small - gap) / 2;
             for (int i = 0; i < Math.min(4, item.apps.size()); i++) {
                 ImageView v = new ImageView(this);

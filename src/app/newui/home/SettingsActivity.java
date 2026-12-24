@@ -105,7 +105,7 @@ public final class SettingsActivity extends Activity {
         all.addView(head);
 
         LinearLayout g = group(all, R.string.glass);
-        choices(g, Prefs.THEME, new String[] {Prefs.SMOKE, Prefs.FROST, Prefs.AURORA, Prefs.AUTO}, new int[] {R.string.smoke, R.string.frost, R.string.aurora, R.string.auto});
+        choices(g, Prefs.THEME, new String[] {Prefs.CRYSTAL, Prefs.SMOKE, Prefs.FROST, Prefs.AURORA, Prefs.AUTO}, new int[] {R.string.crystal, R.string.smoke, R.string.frost, R.string.aurora, R.string.auto});
         LinearLayout colours = ui.row();
         colours.setGravity(Gravity.CENTER);
         colours.setPadding(0, ui.dp(2), 0, ui.dp(16));
@@ -240,7 +240,7 @@ public final class SettingsActivity extends Activity {
                 }
             });
             row.addView(v, new LinearLayout.LayoutParams(0, ui.dp(42), 1));
-            ((LinearLayout.LayoutParams) v.getLayoutParams()).setMargins(ui.dp(4), 0, ui.dp(4), 0);
+            ((LinearLayout.LayoutParams) v.getLayoutParams()).setMargins(ui.dp(3), 0, ui.dp(3), 0);
         }
         g.addView(row);
     }
@@ -271,7 +271,7 @@ public final class SettingsActivity extends Activity {
         LinearLayout row = ui.row();
         row.setPadding(ui.dp(10), ui.dp(16), ui.dp(10), ui.dp(16));
         int w = ui.dp(80), h = ui.dp(148);
-        int[] names = {R.string.living, R.string.aurora, R.string.graphite, R.string.porcelain};
+        int[] names = {R.string.flow, R.string.living, R.string.aurora, R.string.graphite, R.string.porcelain};
         String now = Prefs.text(this, Prefs.SKY);
         for (int i = 0; i < Sky.KINDS.length; i++) {
             String kind = Sky.KINDS[i];
@@ -299,21 +299,24 @@ public final class SettingsActivity extends Activity {
     private View icons() {
         LinearLayout row = ui.row();
         row.setGravity(Gravity.CENTER);
-        row.setPadding(0, ui.dp(16), 0, ui.dp(16));
-        String[] all = {Prefs.ORIGINAL, Prefs.LINE, Prefs.BUBBLE};
-        int[] names = {R.string.original, R.string.line, R.string.bubble};
+        row.setPadding(ui.dp(4), ui.dp(16), ui.dp(4), ui.dp(16));
+        String[] all = {Prefs.GLASS, Prefs.ORIGINAL, Prefs.LINE, Prefs.BUBBLE};
+        int[] names = {R.string.icons_glass, R.string.original, R.string.line, R.string.bubble};
         String now = Prefs.text(this, Prefs.ICONS);
         for (int i = 0; i < all.length; i++) {
             String style = all[i];
             LinearLayout pair = ui.row();
             for (int id : new int[] {R.drawable.ic_sample_a, R.drawable.ic_sample_b}) {
                 ImageView v = new ImageView(this);
-                v.setImageDrawable(Icons.make(this, getDrawable(id), ui.dp(44), style, Prefs.accent(this)));
-                pair.addView(v, Ui.at(ui.dp(44), ui.dp(44), ui.dp(3), 0, ui.dp(3), 0));
+                v.setImageDrawable(Icons.make(this, getDrawable(id), ui.dp(35), style, Prefs.accent(this)));
+                pair.addView(v, Ui.at(ui.dp(35), ui.dp(35), ui.dp(2), 0, ui.dp(2), 0));
             }
-            row.addView(labelled(pair, Ui.WRAP, ui.dp(44), getString(names[i]), style.equals(now), () -> put(Prefs.ICONS, style)));
+            row.addView(labelled(pair, Ui.WRAP, ui.dp(35), getString(names[i]), style.equals(now), () -> put(Prefs.ICONS, style)));
         }
-        return row;
+        HorizontalScrollView s = new HorizontalScrollView(this);
+        s.setHorizontalScrollBarEnabled(false);
+        s.addView(row);
+        return s;
     }
 
     private void sky(String kind) {

@@ -91,7 +91,7 @@ final class Today extends ScrollView {
         TextView add = ui.text(ui.a.getString(R.string.add_widget), 15, ui.t.ink);
         add.setTypeface(ui.bold);
         add.setGravity(Gravity.CENTER);
-        ui.clear(add, 24);
+        ui.pane(add, 24);
         ui.press(add);
         add.setOnClickListener(v -> choose());
         list.addView(add, Ui.at(Ui.FULL, ui.dp(48), 0, ui.dp(7), 0, 0));
@@ -107,7 +107,7 @@ final class Today extends ScrollView {
         AppWidgetProviderInfo info = manager.getAppWidgetInfo(id);
         if (info == null) return;  // its app is gone
         LinearLayout card = ui.column();
-        ui.clear(card, 26);
+        ui.pane(card, 26);
         card.setPadding(ui.dp(6), ui.dp(6), ui.dp(6), 0);
         try {
             AppWidgetHostView v = host.createView(ui.a.getApplicationContext(), id, info);
