@@ -23,6 +23,7 @@ final class Pager extends HorizontalScrollView {
     private final Watcher watcher;
     private final LinearLayout strip;
     private float downX;
+    private boolean waits;  // for the pages to have their places
     private VelocityTracker speed;
 
     Pager(Context c, Watcher watcher) {
@@ -59,10 +60,8 @@ final class Pager extends HorizontalScrollView {
     /** After the pages were laid anew. */
     void stay() {
         page = Math.max(0, Math.min(count() - 1, page));
-        post(() -> {
-            scrollTo(page * getWidth(), 0);
-            place();
-        });
+        waits = true;
+        requestLayout();
     }
 
     void turn(int to) {
@@ -86,6 +85,15 @@ final class Pager extends HorizontalScrollView {
             v.setAlpha(1 - 0.65f * far);
         }
         watcher.moved(at);
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        super.onLayout(changed, l, t, r, b);
+        if (!waits || count() == 0) return;
+        waits = false;
+        scrollTo(page * getWidth(), 0);
+        post(this::place);
     }
 
     @Override

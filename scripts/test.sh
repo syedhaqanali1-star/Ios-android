@@ -39,7 +39,7 @@ adb logcat -d -s NewUI | grep -oE "sign of.*" | sort -u; tap Close; [ -n "$(at '
 echo "== a widget of another app"; adb shell appwidget grantbind --package "$PKG" --user 0; hold() { adb shell input swipe 540 300 540 300 1500; sleep 2; tap "Home screen options"; }
 hold; tap "Add a widget"; shot widgets 2; for i in $(seq 14); do p=$(at Digital); [ -z "$p" ] || break; adb shell input swipe 540 1600 540 800 300; sleep 1; done; echo "Digital at $p"; [ -n "$p" ]; adb shell input tap $p; shot widget 7
 adb shell dumpsys appwidget | tr -d '\r' | grep -A14 "^Widgets:" | grep -c "$PKG" ; crashed
-W=$(grep -m1 -oE 'package="com.google.android.deskclock"[^>]*bounds="[^"]*"' <(dump; cat build/u.xml) | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); echo "the widget at $W"
+W=$(grep -m1 -oE 'package="com.google.android.deskclock"[^>]*bounds="[^"]*"' <(dump; cat build/u.xml) | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); echo "the widget at $W"; [ -n "$W" ]
 if [ -n "$W" ]; then set -- $W; adb shell input swipe $1 $2 $1 $2 1500; sleep 2; tap Resize; shot resize 1; adb shell input keyevent BACK; sleep 2; fi; home; crashed
 echo "== customize"; look() { hold; tap Customize; }
 look; shot settings 3; top | grep -q SettingsActivity; crashed
@@ -52,7 +52,7 @@ look; row 500; dump; p=$(grep 'text="Aurora"' build/u.xml | tail -1 | sed -E 's/
 adb shell input swipe 200 1500 950 1500 180; shot aurora-today 3; home; look; tap Living; adb shell input keyevent BACK; shot living 6; look; tap Flow; adb shell input keyevent BACK; shot flow 6; look; tap Silk; adb shell input keyevent BACK; sleep 4; crashed
 echo "== copy the old home screen"; adb push $OUT/old-home.png /sdcard/Pictures/old-home.png > /dev/null; adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null; sleep 5
 ID=$(adb shell content query --uri content://media/external/images/media --projection _id:_display_name | tr -d '\r' | grep old-home | sed -E 's/.*_id=([0-9]+).*/\1/' | head -1); echo "picture $ID"; adb logcat -c
-adb shell am start -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM content://media/external/images/media/$ID --grant-read-uri-permission -n "$PKG/.ImportActivity"
+adb shell am start -a android.intent.action.SEND -t image/png -d content://media/external/images/media/$ID --grant-read-uri-permission -n "$PKG/.ImportActivity"
 for i in $(seq 20); do sleep 3; adb logcat -d -s NewUI | grep -q "copied:" && break; done; adb logcat -d -s NewUI | cut -c1-170 | tail -30; shot copy 2; tap "Use this home screen"; shot copied 6; top | grep -q HomeActivity; crashed
 adb shell am start -n "$PKG/.ImportActivity"; sleep 3; tap "Put back what I had"; shot back 5; [ -n "$(at Settings)" ]; crashed
 echo "== at rest"; sleep 15; ticks() { adb shell "cat /proc/\$(pidof $PKG)/stat" | awk '{print $14+$15}'; }; a=$(ticks); sleep 30; b=$(ticks); echo "processor at rest: $((b-a)) hundredths of a second in 30 s"

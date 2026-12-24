@@ -61,7 +61,7 @@ final class Engines {
         new Engine("brave", "Brave", 0xFFFB542B, "https://search.brave.com/search?q=", "https://search.brave.com/api/suggest?q=", "com.brave.browser", "https://brave.com/apple-touch-icon.png", "https://brave.com/favicon.ico"),
         new Engine("ecosia", "Ecosia", 0xFF36ACB8, "https://www.ecosia.org/search?q=", "https://ac.ecosia.org/autocomplete?type=list&q=", "com.ecosia.android", "https://www.ecosia.org/apple-touch-icon.png", "https://www.ecosia.org/favicon.ico"),
         new Engine("startpage", "Startpage", 0xFF6573FF, "https://www.startpage.com/do/search?q=", null, "com.startpage", "https://www.startpage.com/apple-touch-icon.png", "https://www.startpage.com/favicon.ico"),
-        new Engine("youtube", "YouTube", 0xFFFF0000, "https://www.youtube.com/results?search_query=", "https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&q=", "com.google.android.youtube", "https://www.youtube.com/favicon.ico"),
+        new Engine("youtube", "YouTube", 0xFFFF0000, "https://www.youtube.com/results?search_query=", "https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&q=", "com.google.android.youtube", "https://www.gstatic.com/youtube/img/branding/favicon/favicon_144x144.png", "https://www.youtube.com/favicon.ico"),
         new Engine("wikipedia", "Wikipedia", 0xFF54595D, "https://en.wikipedia.org/w/index.php?search=", "https://en.wikipedia.org/w/api.php?action=opensearch&search=", "org.wikipedia", "https://en.wikipedia.org/static/apple-touch/wikipedia.png"),
     };
 
@@ -130,6 +130,13 @@ final class Engines {
     /** Shows the engine's sign: as kept, else its app's icon, else its letter until the site's own is here. */
     static void sign(Context c, Engine e, ImageView v) {
         v.setTag(e.key);
+        v.setClipToOutline(true);
+        v.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override public void getOutline(android.view.View w, android.graphics.Outline o) {
+                int in = w.getPaddingLeft(), wide = w.getWidth() - 2 * in;
+                o.setRoundRect(in, in, w.getWidth() - in, w.getHeight() - in, wide * 0.27f);
+            }
+        });
         Bitmap kept = file(c, e).exists() ? BitmapFactory.decodeFile(file(c, e).getPath()) : null;
         if (kept != null) {
             v.setImageDrawable(new BitmapDrawable(c.getResources(), kept));
