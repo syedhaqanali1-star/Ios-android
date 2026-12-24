@@ -734,7 +734,6 @@ public final class HomeActivity extends Activity {
     }
 
     private void drop(Carried c, DragEvent e) {
-        android.util.Log.d("NewUI", "dropped at " + e.getX() + " " + e.getY() + " from " + c.x + " " + c.y);
         if (over(remove, e)) {
             take(c);
             return;

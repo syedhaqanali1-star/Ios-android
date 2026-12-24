@@ -29,7 +29,7 @@ echo "== today"; adb shell input swipe 200 1500 950 1500 180; shot today 3; [ -n
 home; crashed
 echo "== carry an app onto another: a folder"
 A=$(at Calendar); B=$(at Photos); echo "Calendar $A to Photos $B"
-carry "$A" "$B"; sleep 3; shot folder-made 6; adb logcat -d -s NewUI | tail -5; echo "Calendar now: [$(at Calendar)]"; [ -z "$(at Calendar)" ]
+carry "$A" "$B"; sleep 3; shot folder-made 6; echo "Calendar now: [$(at Calendar)]"; [ -z "$(at Calendar)" ]
 echo "== customize"; look() { adb shell input swipe 540 300 540 300 900; sleep 2; tap Customize; }
 look; shot settings 3; top | grep -q SettingsActivity; crashed
 for t in Frost Aurora Match; do tap $t; adb shell input keyevent BACK; shot theme-$t 4; top | grep -q HomeActivity; look; done

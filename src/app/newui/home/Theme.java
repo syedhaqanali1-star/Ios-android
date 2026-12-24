@@ -30,7 +30,7 @@ final class Theme {
         int accent = Prefs.accent(c);
         switch (Prefs.text(c, Prefs.THEME)) {
             case Prefs.FROST: return new Theme(0xB8FFFFFF, 0x8CFFFFFF, 0xF0, true, lightBehind, deep(accent));
-            case Prefs.AURORA: return new Theme(Sky.mix(0x4DFFFFFF, accent & 0xFFFFFF | 0x4D000000, 0.45f), 0x1FFFFFFF, 0xE0, lightBehind, lightBehind, lightBehind ? deep(accent) : accent);
+            case Prefs.AURORA: return new Theme(Sky.mix(0x4DFFFFFF, accent & 0xFFFFFF | 0x4D000000, 0.45f), 0x1FFFFFFF, 0xE0, lightBehind, lightBehind, lightBehind ? deep(accent) : Sky.mix(accent, Color.WHITE, 0.6f));
             case Prefs.AUTO:
                 // The picture's own hue: as a tint for the glass, and brightened for the accent.
                 int tint = Color.HSVToColor(new float[] {seen[0], Math.min(0.55f, seen[1]), lightBehind ? 0.97f : 0.34f});
