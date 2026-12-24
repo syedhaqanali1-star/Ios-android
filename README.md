@@ -1,12 +1,12 @@
 # New UI Home
 
-A home screen of glass for Android phones. It needs no Internet and has no permission for it.
+A home screen of glass for Android phones. It uses the Internet only for the weather of the town you type in, from [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
 
 - **Pages** you arrange yourself, with folders and a dock. Hold an app to carry it; carry it onto another for a folder.
-- **The horizon**: an arc for the day, lit as far as it has come, over the time and the date.
+- **The first page**: cards for the time, quick keys, the weather and the battery, three rows of apps and a search bar; or a large clock over 4 × 6 apps.
 - **All apps**, a swipe up. **Search**, a swipe down: apps, contacts, sums, settings, the web.
 - **Today**, left of the first page: music, the month, the phone's state, a note, and any app's widgets.
-- **Four kinds of glass**, eight accents, five wallpapers (one follows the hour) or a photo, three icon styles.
+- **Five kinds of glass**, eight accents, six wallpapers (one follows the hour) or a photo, five icon styles.
 - **A lock screen** over the phone's own, which still asks for the PIN or the finger.
 - **A desktop** for Samsung DeX and other big screens.
 

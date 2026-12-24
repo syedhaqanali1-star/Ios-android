@@ -173,8 +173,8 @@ public final class HomeActivity extends Activity {
         super.onResume();
         boolean mine = Prefs.isDefaultHome(this);
         makeDefault.setVisibility(mine ? View.GONE : View.VISIBLE);
-        if (mine && !Prefs.of(this).getBoolean("dressed", false)) {
-            Prefs.of(this).edit().putBoolean("dressed", true).apply();
+        if (mine && !Prefs.of(this).getBoolean("dressed-silk", false)) {
+            Prefs.of(this).edit().putBoolean("dressed-silk", true).apply();
             SettingsActivity.dress(this);
         }
     }

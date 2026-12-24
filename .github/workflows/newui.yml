@@ -69,4 +69,4 @@ jobs:
           TAG="newui-v$VERSION_NAME"
           cp build/newui.apk "New-UI-Home-$VERSION_NAME.apk"
           gh release create "$TAG" "New-UI-Home-$VERSION_NAME.apk" --target "$GITHUB_SHA" --latest=false --title "New UI Home $VERSION_NAME" \
-            --notes "A glass home screen: pages, folders and a dock, all apps a swipe up, a Today page with widgets, search, a lock screen, and a desktop for DeX. It needs no Internet."
+            --notes "A glass home screen: pages, folders and a dock, all apps a swipe up, a Today page with widgets, search, a lock screen, and a desktop for DeX. The Internet is used only for the weather of the town you type in."

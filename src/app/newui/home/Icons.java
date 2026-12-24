@@ -145,7 +145,7 @@ final class Icons {
     private static void night(Canvas c, AdaptiveIconDrawable layers, Drawable own, int size) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         Paint tile = new Paint();
-        tile.setShader(new LinearGradient(0, 0, 0, size, 0xB82A3A56, 0xD90A101E, Shader.TileMode.CLAMP));
+        tile.setShader(new LinearGradient(0, 0, 0, size, 0xD62A3A56, 0xEB0A101E, Shader.TileMode.CLAMP));
         Bitmap ground = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888), mark = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         if (layers == null) {
             if (own == null) {

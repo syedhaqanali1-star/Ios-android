@@ -34,7 +34,7 @@ final class Silk {
                     if (cover <= 0) continue;
                     // The light comes and goes along the edge.
                     float here = s[6] * (0.42f + 0.58f * (float) Math.pow(Math.sin(v * 3.3f + s[4] * 1.7f), 2));
-                    float glow = here * (0.52f * (float) Math.exp(-far / (s[5] * 0.26f)) + 0.17f * (float) Math.exp(-far / s[5]));
+                    float glow = 0.80f * here * (0.52f * (float) Math.exp(-far / (s[5] * 0.26f)) + 0.17f * (float) Math.exp(-far / s[5]));
                     float line = here * (float) Math.exp(-Math.pow(far / (1.5f * px), 2)) * 0.75f;
                     float nr = 0.008f + r1 * glow + (0.35f + 0.65f * cr) * line, ng = 0.012f + g1 * glow + (0.35f + 0.65f * cg) * line, nb = 0.028f + b1 * glow + (0.35f + 0.65f * cb) * line;
                     r += (nr - r) * cover;
