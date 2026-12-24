@@ -15,10 +15,23 @@ adb shell input keyevent HOME; shot home-only 6; top | grep -q "$PKG/.HomeActivi
 at() { adb shell uiautomator dump /sdcard/u.xml > /dev/null; adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -m1 "text=\"$1\"" |
   sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
 tap() { local p; p=$(at "$1"); echo "tap $1: $p"; [ -n "$p" ]; adb shell input tap $p; }
-tap Options; shot home-only-menu 3
-tap "Use DuoShell's wallpaper" || tap "Use DuoShell&apos;s wallpaper"; sleep 5
-shot home-only-colour 2
-tap Options; sleep 2; tap "Clear glass icons"; shot home-only-clear 5
+shot home-only-colour 1
+adb shell input swipe 300 900 300 1500 200; sleep 3; adb shell input text c; shot home-only-search 3
+echo "search: $(at Calendar)"; [ -n "$(at Calendar)" ]
+adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 2
+adb shell input swipe 900 900 900 1500 200; shot home-only-controls 3
+adb shell input keyevent BACK; sleep 1
+for i in 1 2 3; do adb shell input swipe 900 1200 150 1200 180; sleep 2; done; shot home-only-library 1
+echo "library: $(at Utilities)"
+adb shell input swipe 200 1200 950 1200 180; sleep 2
+adb shell input keyevent BACK; sleep 2
+tap DuoShell; shot home-only-settings 3; top | grep -q "$PKG/.SettingsActivity"
+for style in Dark Tinted Clear; do
+  tap $style; sleep 2; adb shell input keyevent BACK; shot home-only-$style 5
+  top | grep -q "$PKG/.HomeActivity"; tap DuoShell; sleep 2
+done
+tap Color; sleep 1; tap Night; sleep 3; adb shell input keyevent BACK; shot home-only-night 5
+tap DuoShell; sleep 2; tap Tide; sleep 2; adb shell input swipe 5 1200 700 1200 150; sleep 3
 top | grep -q "$PKG/.HomeActivity"
 adb shell am start -a android.settings.SETTINGS; sleep 4; if top | grep -q "$PKG"; then exit 1; fi
 adb shell input keyevent HOME; sleep 3

@@ -5,10 +5,13 @@ package app.duoshell.home;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.DialogInterface;
+import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
@@ -17,11 +20,9 @@ import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.text.TextUtils;
-import android.util.Log;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -33,66 +34,50 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import org.lsposed.hiddenapibypass.HiddenApiBypass;
-
 /**
  * The home screen's glass: a pane that blurs the wallpaper behind it, with light on its rim.
- * The blur is the system's (Android 12 and later, where the phone has it on). Without it the
- * pane is a little fuller, so that what stands on it can still be read.
+ * On the home screen the blur is of DuoShell's own picture; behind menus it is the system's
+ * (Android 12 and later, where the phone has it on).
  */
 final class Glass {
-    private static final String TAG = "DuoShell";
-
     private Glass() { }
 
     static boolean blurs(Activity a) {
         return Build.VERSION.SDK_INT >= 31 && a.getSystemService(WindowManager.class).isCrossWindowBlurEnabled();
     }
 
-    /** Makes a view a pane of glass, its corners `radius` pixels round. */
-    static void pane(Activity a, View v, float radius) {
+    /**
+     * Makes a view a pane of glass over the home screen's own picture: it shows that picture out of
+     * focus, in its place. Without one (the phone's wallpaper is behind) it is clear glass.
+     */
+    static void frost(Activity a, View v, float radius, Bitmap soft) {
         float density = a.getResources().getDisplayMetrics().density;
-        v.setBackground(new Pane(radius, density, blurs(a)));
-        v.setClipToOutline(true);
-        v.setOutlineProvider(new android.view.ViewOutlineProvider() {
-            @Override public void getOutline(View view, android.graphics.Outline o) {
-                o.setRoundRect(0, 0, view.getWidth(), view.getHeight(), Math.min(radius, view.getHeight() / 2f));
+        if (soft == null) {
+            still(a, v, radius);
+            return;
+        }
+        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
+        BitmapShader picture = new BitmapShader(soft, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        p.setShader(picture);
+        int[] at = new int[2];
+        Matrix m = new Matrix();
+        v.setBackground(new Pane(radius, density, true) {
+            @Override public void draw(Canvas c) {
+                View root = v.getRootView();
+                v.getLocationInWindow(at);
+                m.setScale(root.getWidth() / (float) soft.getWidth(), root.getHeight() / (float) soft.getHeight());
+                m.postTranslate(-at[0], -at[1]);
+                picture.setLocalMatrix(m);
+                float r = Math.min(radius, getBounds().height() / 2f);
+                c.drawRoundRect(new RectF(getBounds()), r, r, p);
+                super.draw(c);
             }
-        });
-        if (Build.VERSION.SDK_INT < 31) return;
-        v.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-            @Override public void onViewAttachedToWindow(View view) {
-                boolean on = blurs(a);
-                Drawable blur = on ? blur(view, radius, Math.round(18 * density)) : null;
-                Pane pane = new Pane(radius, density, blur != null);
-                int l = view.getPaddingLeft(), t = view.getPaddingTop(), r = view.getPaddingRight(), b = view.getPaddingBottom();
-                view.setBackground(blur == null ? pane : new LayerDrawable(new Drawable[] {blur, pane}));
-                view.setPadding(l, t, r, b);
-            }
-            @Override public void onViewDetachedFromWindow(View view) { }
         });
     }
 
     /** A pane without the blur, for what moves with a page: a moving blur costs the phone too much. */
     static void still(Activity a, View v, float radius) {
         v.setBackground(new Pane(radius, a.getResources().getDisplayMetrics().density, false));
-    }
-
-    /** The system's blur of what is behind the window, for one view's place in it. Null where there is none. */
-    private static Drawable blur(View v, float corner, int radius) {
-        try {
-            Object root = HiddenApiBypass.invoke(View.class, v, "getViewRootImpl");
-            if (root == null) return null;
-            Object d = HiddenApiBypass.invoke(root.getClass(), root, "createBackgroundBlurDrawable");
-            if (d == null) return null;
-            HiddenApiBypass.invoke(d.getClass(), d, "setBlurRadius", radius);
-            HiddenApiBypass.invoke(d.getClass(), d, "setCornerRadius", corner);
-            HiddenApiBypass.invoke(d.getClass(), d, "setColor", 0x08FFFFFF);
-            return (Drawable) d;
-        } catch (Throwable t) {
-            Log.w(TAG, "no blur for a pane", t);
-            return null;
-        }
     }
 
     /** What light does on a rounded edge: bright where it falls, faint along the sides, a glint opposite. */
@@ -120,7 +105,7 @@ final class Glass {
         return Color.argb(Math.min(255, a), 255, 255, 255);
     }
 
-    private static final class Pane extends Drawable {
+    private static class Pane extends Drawable {
         private final float radius, density;
         private final boolean clear;
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), sheen = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -173,7 +158,7 @@ final class Glass {
             DialogInterface.OnClickListener chosen) {
         float density = a.getResources().getDisplayMetrics().density;
         int pad = Math.round(20 * density), row = Math.round(52 * density);
-        Dialog d = new Dialog(a, android.R.style.Theme_Material_Dialog_NoActionBar);
+        Dialog[] d = new Dialog[1];
         LinearLayout list = new LinearLayout(a);
         list.setOrientation(LinearLayout.VERTICAL);
         TextView head = line(a, title, 13, face);
@@ -189,33 +174,49 @@ final class Glass {
             v.setPadding(pad, 0, pad, 0);
             v.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x40FFFFFF), null, new ColorDrawable(Color.WHITE)));
             v.setOnClickListener(x -> {
-                d.dismiss();
-                chosen.onClick(d, which);
+                d[0].dismiss();
+                chosen.onClick(d[0], which);
             });
             list.addView(v, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, row));
         }
+        d[0] = sheet(a, list, Math.min(Math.round(300 * density), a.getResources().getDisplayMetrics().widthPixels * 9 / 10), Gravity.CENTER);
+    }
+
+    /** Puts content on a pane of glass over a blurred, dimmed screen. */
+    static Dialog sheet(Activity a, View content, int width, int gravity) {
+        float density = a.getResources().getDisplayMetrics().density;
+        Dialog d = new Dialog(a, android.R.style.Theme_Material_Dialog_NoActionBar);
         ScrollView scroll = new ScrollView(a);
         scroll.setVerticalScrollBarEnabled(false);
-        scroll.addView(list);
-        pane(a, scroll, 28 * density);
+        scroll.addView(content);
+        still(a, scroll, 30 * density);
+        scroll.setClipToOutline(true);
+        scroll.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override public void getOutline(View view, android.graphics.Outline o) {
+                o.setRoundRect(0, 0, view.getWidth(), view.getHeight(), 30 * density);
+            }
+        });
         d.setContentView(scroll);
         d.setCanceledOnTouchOutside(true);
         Window w = d.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            w.setLayout(Math.min(Math.round(300 * density), a.getResources().getDisplayMetrics().widthPixels * 9 / 10),
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            w.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+            w.setGravity(gravity);
             boolean soft = blurs(a);
             w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            w.setDimAmount(soft ? 0.25f : 0.6f);
+            w.setDimAmount(soft ? 0.35f : 0.72f);
+            WindowManager.LayoutParams at = w.getAttributes();
+            if (gravity == Gravity.TOP) at.y = Math.round(16 * density);
             if (soft) {
                 w.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
-                WindowManager.LayoutParams at = w.getAttributes();
-                at.setBlurBehindRadius(Math.round(12 * density));
-                w.setAttributes(at);
+                at.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
+                at.setBlurBehindRadius(Math.round(22 * density));
             }
+            w.setAttributes(at);
         }
         d.show();
+        return d;
     }
 
     private static TextView line(Activity a, CharSequence s, float size, Typeface face) {

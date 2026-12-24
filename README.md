@@ -14,6 +14,8 @@ authors, changed in December 2026. The iDroid project did not make, test or endo
 is the glass home screen without iOS. Nothing to set up or download, and it has no Internet permission.
 It has a lock screen as well, which lies over the phone's own: a swipe up asks Android to unlock, with the PIN or
 the finger as ever. Notifications show on it once they are allowed in Options > Lock screen.
+After the last page is the App Library. Swipe down for the search, down on the right for the controls. The DuoShell
+tile has the settings: icon styles (color, dark, clear, tinted), wallpapers or a photo, cards, the lock screen.
 Its source is in `home/`; `scripts/build-home.sh` builds it.
 
 ## Install DuoShell with iOS

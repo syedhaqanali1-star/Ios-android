@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">DuoShell Home</string>
-    <string name="home_options">Options</string>
+    <string name="home_options" translatable="false">DuoShell</string>
     <string name="home_default">Make DuoShell the home screen</string>
     <string name="home_search">Search</string>
     <string name="home_cancel">Cancel</string>
@@ -11,9 +11,6 @@
     <string name="home_app_info">App info</string>
     <string name="home_uninstall">Uninstall</string>
     <string name="home_failed">Could not open that</string>
-    <string name="home_clear">Clear glass icons</string>
-    <string name="home_colour">Colour icons</string>
-    <string name="home_own_wallpaper">Use DuoShell\'s wallpaper</string>
     <string name="widget_clock">Clock</string>
     <string name="widget_battery">Battery</string>
     <string name="widget_alarm">Alarm %1$s</string>
@@ -21,16 +18,62 @@
     <string name="widget_charging">Charging</string>
     <string name="widget_battery_left">Battery left</string>
     <string name="lock_title">Lock screen</string>
-    <string name="lock_on">Turn it on</string>
-    <string name="lock_off">Turn it off</string>
-    <string name="lock_notes_on">Allow notifications on it</string>
-    <string name="lock_notes_off">Notification access</string>
-    <string name="lock_text_on">Show what messages say</string>
-    <string name="lock_text_off">Hide what messages say</string>
     <string name="lock_swipe">Swipe up to open</string>
     <string name="lock_torch">Flashlight</string>
     <string name="lock_camera">Camera</string>
     <string name="lock_hidden">Notification</string>
     <string name="lock_now">now</string>
     <string name="lock_more">%1$d more</string>
+    <string name="library">App Library</string>
+    <string name="group_suggestions">Suggestions</string>
+    <string name="group_recent">Recently added</string>
+    <string name="group_social">Social</string>
+    <string name="group_entertainment">Entertainment</string>
+    <string name="group_games">Games</string>
+    <string name="group_productivity">Productivity</string>
+    <string name="group_creativity">Creativity</string>
+    <string name="group_shopping">Shopping</string>
+    <string name="group_finance">Finance</string>
+    <string name="group_travel">Travel</string>
+    <string name="group_reading">Reading</string>
+    <string name="group_utilities">Utilities</string>
+    <string name="group_other">Other</string>
+    <string name="widget_calendar">Calendar</string>
+    <string name="set_title">Settings</string>
+    <string name="set_back">Home</string>
+    <string name="set_icons">Icons</string>
+    <string name="set_cards">Cards on the first page</string>
+    <string name="set_left">Left card</string>
+    <string name="set_right">Right card</string>
+    <string name="set_lock">Lock screen</string>
+    <string name="set_lock_notes">Notifications on it</string>
+    <string name="set_lock_text">Show what messages say</string>
+    <string name="set_on">On</string>
+    <string name="set_off">Off</string>
+    <string name="set_phone">This phone</string>
+    <string name="set_wifi">Wi-Fi</string>
+    <string name="set_bluetooth">Bluetooth</string>
+    <string name="set_mobile">Connections</string>
+    <string name="set_sound">Sounds</string>
+    <string name="set_display">Display</string>
+    <string name="set_apps">Apps</string>
+    <string name="set_security">Security</string>
+    <string name="set_about">About phone</string>
+    <string name="set_gestures">Swipe gestures</string>
+    <string name="set_gestures_how">On a Samsung: Navigation bar, then Swipe gestures</string>
+    <string name="style_colour">Color</string>
+    <string name="style_dark">Dark</string>
+    <string name="style_clear">Clear</string>
+    <string name="style_tinted">Tinted</string>
+    <string name="pic_tide">Tide</string>
+    <string name="pic_dunes">Dunes</string>
+    <string name="pic_dawn">Dawn</string>
+    <string name="pic_night">Night</string>
+    <string name="pic_photo">Photo</string>
+    <string name="pic_system">Phone</string>
+    <string name="pic_system_short">Phone\'s own</string>
+    <string name="pic_set">Wallpaper set</string>
+    <string name="ctl_plane">Airplane</string>
+    <string name="ctl_timer">Timer</string>
+    <string name="ctl_volume">Volume</string>
 </resources>

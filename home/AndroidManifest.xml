@@ -59,6 +59,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:theme="@style/Settings"
+            android:label="@string/set_title"
+            android:enableOnBackInvokedCallback="false"
+            android:taskAffinity="app.duoshell.home"
+            android:screenOrientation="portrait" />
         <!-- The lock screen, over the phone's own, which stays locked beneath it. -->
         <activity
             android:name=".LockActivity"

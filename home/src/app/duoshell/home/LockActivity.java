@@ -77,7 +77,7 @@ public final class LockActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                 | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         face = HomeActivity.plain();
-        light = torchId();
+        light = torchId(this);
         setContentView(build());
         IntentFilter f = new IntentFilter(Intent.ACTION_USER_PRESENT);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(unlocked, f, RECEIVER_NOT_EXPORTED);
@@ -174,9 +174,9 @@ public final class LockActivity extends Activity {
 
     // ---- the torch and the camera ----
 
-    private String torchId() {
-        if (!getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH)) return null;
-        CameraManager m = getSystemService(CameraManager.class);
+    static String torchId(Context context) {
+        if (!context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH)) return null;
+        CameraManager m = context.getSystemService(CameraManager.class);
         try {
             for (String id : m.getCameraIdList()) {
                 CameraCharacteristics c = m.getCameraCharacteristics(id);
@@ -227,7 +227,7 @@ public final class LockActivity extends Activity {
         int w = Math.min(m.widthPixels, m.heightPixels), h = Math.max(m.widthPixels, m.heightPixels);
         ImageView back = new ImageView(this);
         back.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        back.setImageDrawable(new BitmapDrawable(getResources(), Backdrop.draw(w, h)));
+        back.setImageDrawable(new BitmapDrawable(getResources(), Look.backdrop(this, w, h, "tide")));
         root.addView(back, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         page = new LinearLayout(this);
@@ -322,7 +322,7 @@ public final class LockActivity extends Activity {
         card.setPadding(dp(14), dp(12), dp(14), dp(12));
         Glass.still(this, card, dp(22));
         ImageView picture = new ImageView(this);
-        if (icon != null) picture.setImageDrawable(HomeActivity.colourTile(this, icon, dp(38)));
+        if (icon != null) picture.setImageDrawable(Tiles.make(this, icon, dp(38), Look.COLOUR, 0));
         card.addView(picture, new LinearLayout.LayoutParams(dp(38), dp(38)));
         LinearLayout words = new LinearLayout(this);
         words.setOrientation(LinearLayout.VERTICAL);

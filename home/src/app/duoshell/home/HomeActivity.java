@@ -7,21 +7,18 @@ import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.LauncherActivityInfo;
 import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ShortcutInfo;
+import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
-import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.Paint;
-import android.graphics.RectF;
-import android.graphics.Shader;
 import android.graphics.Typeface;
-import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
@@ -47,6 +44,7 @@ import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -63,21 +61,11 @@ import java.util.Locale;
 public final class HomeActivity extends Activity {
     /** The width of an app's tile, in dp. */
     private static final int ICON = 60;
-    private static final String PREFS = "home", CLEAR = "clear-icons", DRESSED = "own-wallpaper-set";
-    private volatile boolean clear;  // icons as clear glass
-
-    private static final class App {
-        final String name, key;
-        final Drawable icon;
-        final ComponentName component;  // null: a tile of DuoShell's own
-
-        App(String name, Drawable icon, ComponentName component) {
-            this.name = name;
-            this.key = name.toLowerCase(Locale.getDefault());
-            this.icon = icon;
-            this.component = component;
-        }
-    }
+    /** How often each app was opened from here, for the library's suggestions. */
+    private static final String USES = "uses";
+    private static final String DRESSED = "own-picture-set";
+    private String style, look;  // what this screen was built with
+    private int tint;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final List<App> apps = new ArrayList<>();
@@ -88,6 +76,9 @@ public final class HomeActivity extends Activity {
     private TextView makeDefault, dots;
     private LinearLayout dock, searchBar;
     private Pages pages;
+    private Library library;
+    private ScrollView results;
+    private Bitmap soft;  // the picture behind, out of focus; null: the phone's wallpaper is
     private Widgets widgets;
     private Drawable glassSearch;
     private final Runnable restDots = this::showSearch;
@@ -107,7 +98,9 @@ public final class HomeActivity extends Activity {
         super.onCreate(saved);
         launcher = getSystemService(LauncherApps.class);
         face = plain();
-        clear = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(CLEAR, false);
+        look = Look.key(this);
+        style = Look.style(this);
+        tint = Look.tint(this);
         widgets = new Widgets(this, face);
         options = new App(getString(R.string.home_options), tile(getDrawable(R.drawable.ic_home_options)), null);
         setContentView(build());
@@ -137,7 +130,7 @@ public final class HomeActivity extends Activity {
         // DuoShell's wallpaper comes with it, once; afterwards the user's choice stays.
         if (isDefaultHome() && !LockWatch.prefs(this).getBoolean(DRESSED, false)) {
             LockWatch.prefs(this).edit().putBoolean(DRESSED, true).apply();
-            ownWallpaper();
+            SettingsActivity.dress(this);
         }
     }
 
@@ -145,6 +138,9 @@ public final class HomeActivity extends Activity {
     protected void onStart() {
         super.onStart();
         inFront = true;
+        if (!look.equals(Look.key(this))) {  // the settings changed it
+            recreate();
+        }
         widgets.start();
     }
 
@@ -187,6 +183,9 @@ public final class HomeActivity extends Activity {
             options();
         } else {
             try {
+                SharedPreferences uses = getSharedPreferences(USES, MODE_PRIVATE);
+                String key = app.component.flattenToShortString();
+                uses.edit().putInt(key, uses.getInt(key, 0) + 1).apply();
                 launcher.startMainActivity(app.component, Process.myUserHandle(), null, null);
             } catch (ActivityNotFoundException | SecurityException | IllegalStateException e) {
                 failed();
@@ -216,7 +215,10 @@ public final class HomeActivity extends Activity {
             try {
                 for (LauncherActivityInfo info : launcher.getActivityList(null, Process.myUserHandle())) {
                     if (getPackageName().equals(info.getComponentName().getPackageName())) continue;
-                    found.add(new App(String.valueOf(info.getLabel()), tile(info), info.getComponentName()));
+                    App app = new App(String.valueOf(info.getLabel()), tile(info), info.getComponentName());
+                    app.installed = info.getFirstInstallTime();
+                    app.group = App.group(info.getApplicationInfo(), app.name);
+                    found.add(app);
                 }
             } catch (SecurityException | IllegalStateException e) {
                 android.util.Log.w("DuoShell", "apps unavailable", e);
@@ -262,7 +264,7 @@ public final class HomeActivity extends Activity {
             icon.setOnLongClickListener(v -> { menu(target); return true; });
             dock.addView(icon, new LinearLayout.LayoutParams(0, dp(ICON), 1));
         }
-        dock.setVisibility(used.isEmpty() ? View.GONE : View.VISIBLE);
+        dock.setVisibility(used.isEmpty() || searching ? View.GONE : View.VISIBLE);
     }
 
     /** A long press: the app's own shortcuts, its page in Android's settings, and its removal. */
@@ -303,57 +305,7 @@ public final class HomeActivity extends Activity {
     }
 
     private void options() {
-        String[] names = {
-            getString(clear ? R.string.home_colour : R.string.home_clear),
-            getString(R.string.home_wallpaper),
-            getString(R.string.home_own_wallpaper),
-            getString(R.string.lock_title),
-            getString(R.string.home_change),
-        };
-        Glass.menu(this, getString(R.string.home_options), names, face, (d, i) -> {
-            if (i == 0) clear(!clear);
-            else if (i == 1) open(new Intent(Intent.ACTION_SET_WALLPAPER));
-            else if (i == 2) ownWallpaper();
-            else if (i == 3) lockOptions();
-            else open(new Intent(Settings.ACTION_HOME_SETTINGS));
-        });
-    }
-
-    private void lockOptions() {
-        boolean on = LockWatch.on(this), say = LockWatch.prefs(this).getBoolean(LockWatch.TEXT, false);
-        String[] names = {
-            getString(on ? R.string.lock_off : R.string.lock_on),
-            getString(Notes.allowed(this) ? R.string.lock_notes_off : R.string.lock_notes_on),
-            getString(say ? R.string.lock_text_off : R.string.lock_text_on),
-        };
-        Glass.menu(this, getString(R.string.lock_title), names, face, (d, i) -> {
-            if (i == 0) LockWatch.prefs(this).edit().putBoolean(LockWatch.LOCK, !on).apply();
-            else if (i == 1) open(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
-            else LockWatch.prefs(this).edit().putBoolean(LockWatch.TEXT, !say).apply();
-        });
-    }
-
-    private void clear(boolean on) {
-        clear = on;
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(CLEAR, on).apply();
-        options = new App(getString(R.string.home_options), tile(getDrawable(R.drawable.ic_home_options)), null);
-        main.removeCallbacks(read);
-        read();
-    }
-
-    /** DuoShell's own picture, for the home screen only: the lock screen keeps the user's. */
-    private void ownWallpaper() {
-        int w = getResources().getDisplayMetrics().widthPixels, h = getResources().getDisplayMetrics().heightPixels;
-        new Thread(() -> {
-            boolean done = true;
-            try {
-                android.app.WallpaperManager.getInstance(this).setBitmap(Backdrop.draw(Math.min(w, h), Math.max(w, h)),
-                        null, true, android.app.WallpaperManager.FLAG_SYSTEM);
-            } catch (java.io.IOException | RuntimeException e) {
-                done = false;
-            }
-            if (!done) main.post(this::failed);
-        }, "wallpaper").start();
+        startActivity(new Intent(this, SettingsActivity.class));
     }
 
     // ---- the tiles ----
@@ -389,79 +341,7 @@ public final class HomeActivity extends Activity {
     }
 
     private Drawable tile(Drawable own) {
-        return clear ? glassTile(own, dp(ICON)) : colourTile(this, own, dp(ICON));
-    }
-
-    static Drawable colourTile(Context context, Drawable own, int size) {
-        Bitmap picture = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(picture);
-        if (own instanceof AdaptiveIconDrawable) {
-            // The layers reach past the visible part by a quarter of it on every side.
-            AdaptiveIconDrawable layers = (AdaptiveIconDrawable) own;
-            int past = Math.round(size * AdaptiveIconDrawable.getExtraInsetFraction());
-            c.drawColor(Color.WHITE);
-            for (Drawable layer : new Drawable[] {layers.getBackground(), layers.getForeground()}) {
-                if (layer == null) continue;
-                layer.setBounds(-past, -past, size + past, size + past);
-                layer.draw(c);
-            }
-        } else if (own != null) {
-            Shape.old(c, own, size);
-        }
-        Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        paint.setShader(new BitmapShader(picture, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
-        RectF all = new RectF(0, 0, size, size);
-        android.graphics.Path shape = Shape.tile(all);
-        Canvas o = new Canvas(out);
-        o.drawPath(shape, paint);
-        Glass.rim(o, all, shape, Math.max(1, size / 60f), 170);
-        return new BitmapDrawable(context.getResources(), out);
-    }
-
-    /** The same tile as clear glass: the icon's one-colour picture where the app has one, else its picture in greys. */
-    private Drawable glassTile(Drawable own, int size) {
-        Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(out);
-        RectF all = new RectF(0, 0, size, size);
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setShader(new android.graphics.LinearGradient(0, 0, 0, size, 0x66FFFFFF, 0x33FFFFFF, Shader.TileMode.CLAMP));
-        android.graphics.Path shape = Shape.tile(all);
-        c.drawPath(shape, p);
-        c.save();
-        c.clipPath(shape);
-        Drawable mark = null;
-        int past = 0;
-        if (own instanceof AdaptiveIconDrawable) {
-            past = Math.round(size * AdaptiveIconDrawable.getExtraInsetFraction());
-            if (android.os.Build.VERSION.SDK_INT >= 33) mark = ((AdaptiveIconDrawable) own).getMonochrome();
-        }
-        if (mark != null) {
-            mark = mark.mutate();
-            mark.setTint(Color.WHITE);
-            mark.setBounds(-past, -past, size + past, size + past);
-            mark.draw(c);
-        } else if (own != null) {
-            android.graphics.ColorMatrix grey = new android.graphics.ColorMatrix();
-            grey.setSaturation(0);
-            Paint soft = new Paint();
-            soft.setColorFilter(new android.graphics.ColorMatrixColorFilter(grey));
-            soft.setAlpha(225);
-            c.saveLayer(all, soft);
-            Drawable[] layers = own instanceof AdaptiveIconDrawable
-                    ? new Drawable[] {((AdaptiveIconDrawable) own).getForeground()}  // the glass is its background
-                    : new Drawable[] {own};
-            int in = own instanceof AdaptiveIconDrawable ? -past : size / 9;
-            for (Drawable layer : layers) {
-                if (layer == null) continue;
-                layer.setBounds(in, in, size - in, size - in);
-                layer.draw(c);
-            }
-            c.restore();
-        }
-        c.restore();
-        Glass.rim(c, all, shape, dp(1), 215);
-        return new BitmapDrawable(getResources(), out);
+        return Tiles.make(this, own, dp(ICON), style, tint);
     }
 
     // ---- the picture ----
@@ -483,6 +363,27 @@ public final class HomeActivity extends Activity {
     }
 
     private View build() {
+        FrameLayout all = new FrameLayout(this);
+        DisplayMetrics m = getResources().getDisplayMetrics();
+        int w = Math.min(m.widthPixels, m.heightPixels), h = Math.max(m.widthPixels, m.heightPixels);
+        Bitmap picture = Look.backdrop(this, w, h, null);
+        if (picture != null) {
+            soft = Look.soft();
+            getWindow().setBackgroundDrawable(new BitmapDrawable(getResources(), picture));
+        }
+        all.addView(buildPages());
+        library = new Library(this, face, new Library.Host() {
+            @Override public void open(App app) { HomeActivity.this.open(app); }
+            @Override public void menu(App app) { HomeActivity.this.menu(app); }
+            @Override public void search() { searching(true); }
+            @Override public void drag(float dx, boolean end, float speed) { pages.drag(dx, end, speed); }
+        });
+        library.setVisibility(View.INVISIBLE);
+        all.addView(library);
+        return all;
+    }
+
+    private View buildPages() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(0, dp(12), 0, dp(10));  // where the system keeps the bars' room itself
@@ -496,7 +397,7 @@ public final class HomeActivity extends Activity {
         makeDefault = text(15);
         makeDefault.setText(R.string.home_default);
         makeDefault.setGravity(Gravity.CENTER);
-        Glass.pane(this, makeDefault, dp(22));
+        Glass.frost(this, makeDefault, dp(22), soft);
         makeDefault.setOnClickListener(v -> open(new Intent(Settings.ACTION_HOME_SETTINGS)));
         LinearLayout.LayoutParams at = wide(dp(44));
         at.setMargins(dp(20), 0, dp(20), dp(8));
@@ -512,11 +413,11 @@ public final class HomeActivity extends Activity {
         search.setTypeface(face);
         search.setSingleLine(true);
         search.setPadding(dp(16), 0, dp(16), 0);
-        Glass.pane(this, search, dp(14));
+        Glass.frost(this, search, dp(22), soft);
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
-            @Override public void afterTextChanged(Editable s) { if (searching) showPages(); }
+            @Override public void afterTextChanged(Editable s) { if (searching) showResults(); }
         });
         searchBar.addView(search, new LinearLayout.LayoutParams(0, dp(44), 1));
         TextView cancel = text(16);
@@ -532,13 +433,17 @@ public final class HomeActivity extends Activity {
 
         pages = new Pages(this);
         root.addView(pages, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        results = new ScrollView(this);
+        results.setVerticalScrollBarEnabled(false);
+        results.setVisibility(View.GONE);
+        root.addView(results, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
         dots = text(13);
         dots.setGravity(Gravity.CENTER);
         glassSearch = getDrawable(R.drawable.ic_search);
         glassSearch.setBounds(0, 0, dp(13), dp(13));
         dots.setCompoundDrawablePadding(dp(6));
-        Glass.pane(this, dots, dp(16));
+        Glass.frost(this, dots, dp(16), soft);
         dots.setPadding(dp(16), 0, dp(16), 0);
         dots.setOnClickListener(v -> searching(true));
         at = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32));
@@ -547,7 +452,7 @@ public final class HomeActivity extends Activity {
         root.addView(dots, at);
 
         dock = new LinearLayout(this);
-        Glass.pane(this, dock, dp(32));
+        Glass.frost(this, dock, dp(32), soft);
         dock.setPadding(dp(8), dp(12), dp(8), dp(12));
         dock.setVisibility(View.GONE);
         at = wide(ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -559,7 +464,12 @@ public final class HomeActivity extends Activity {
     private void searching(boolean on) {
         searching = on;
         searchBar.setVisibility(on ? View.VISIBLE : View.GONE);
+        // The results take the whole screen above the keyboard; the pages keep their layout meanwhile.
         dots.setVisibility(on ? View.GONE : View.VISIBLE);
+        dock.setVisibility(on || dock.getChildCount() == 0 ? View.GONE : View.VISIBLE);
+        pages.setVisibility(on ? View.GONE : View.VISIBLE);
+        results.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (on) library.setVisibility(View.INVISIBLE);
         InputMethodManager keys = getSystemService(InputMethodManager.class);
         if (on) {
             search.requestFocus();
@@ -569,20 +479,48 @@ public final class HomeActivity extends Activity {
             keys.hideSoftInputFromWindow(search.getWindowToken(), 0);
             search.clearFocus();
         }
-        showPages();
+        if (on) showResults();
+        else pages.post(() -> { showPages(); pages.place(); });
+    }
+
+    /** What the search finds, four to a row; before anything is typed, the apps opened most. */
+    private void showResults() {
+        String wanted = search.getText().toString().trim().toLowerCase(Locale.getDefault());
+        List<App> found = new ArrayList<>();
+        if (wanted.isEmpty()) {
+            SharedPreferences uses = getSharedPreferences(USES, MODE_PRIVATE);
+            found.addAll(apps);
+            found.sort((a, b) -> Integer.compare(uses.getInt(b.component.flattenToShortString(), 0), uses.getInt(a.component.flattenToShortString(), 0)));
+            if (found.size() > 8) found = found.subList(0, 8);
+        } else {
+            for (App app : apps) if (app.key.startsWith(wanted)) found.add(app);
+            for (App app : apps) if (!app.key.startsWith(wanted) && app.key.contains(wanted)) found.add(app);
+        }
+        LinearLayout all = new LinearLayout(this);
+        all.setOrientation(LinearLayout.VERTICAL);
+        all.setPadding(dp(12), dp(8), dp(12), dp(16));
+        int columns = Math.max(4, getResources().getConfiguration().screenWidthDp / 100);
+        for (int i = 0; i < found.size(); i += columns) {
+            LinearLayout row = new LinearLayout(this);
+            for (int k = i; k < i + columns; k++)
+                row.addView(k < found.size() ? cell(found.get(k)) : new View(this), new LinearLayout.LayoutParams(0, dp(ICON + 34), 1));
+            all.addView(row);
+        }
+        results.removeAllViews();
+        results.addView(all);
     }
 
     /** Lays the apps out in pages of as many rows as there is room for. */
     private void showPages() {
         if (pages.getWidth() == 0 || pages.getHeight() == 0) return;  // its size brings it here again
         List<App> all = new ArrayList<>();
-        String wanted = searching ? search.getText().toString().trim().toLowerCase(Locale.getDefault()) : "";
-        if (!searching) all.add(options);
-        for (App app : apps) if (app.key.contains(wanted)) all.add(app);
-        int columns = pages.getWidth() > pages.getHeight() * 5 / 4 ? 7 : 4;
+        all.add(options);
+        all.addAll(apps);
+        // By the way the phone is held, not by the room there is: a keyboard takes room too.
+        int columns = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 7 : 4;
         int rows = Math.max(1, Math.min(6, pages.getHeight() / dp(ICON + 32))), each = columns * rows;
         // Two glass cards take the place of the first page's first two rows.
-        int head = !searching && columns == 4 && rows >= 4 ? 2 * columns : 0;
+        int head = columns == 4 && rows >= 4 ? 2 * columns : 0;
         int side = dp(12), width = (pages.getWidth() - 2 * side) / columns, height = pages.getHeight() / rows;
         LinearLayout strip = new LinearLayout(this);
         int count = Math.max(1, (head + all.size() + each - 1) / each);
@@ -592,8 +530,7 @@ public final class HomeActivity extends Activity {
                 int card = Math.min(2 * width - dp(22), 2 * height - dp(34));
                 FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(columns * width, 2 * height);
                 at.leftMargin = side;
-                page.addView(widgets.build(card, v -> open(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)),
-                        v -> open(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY))), at);
+                page.addView(widgets.build(card, Look.card(this, Look.LEFT), Look.card(this, Look.RIGHT), this::open), at);
             }
             for (int k = p == 0 ? head : 0; k < each && p * each + k - head < all.size(); k++) {
                 FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(width, height);
@@ -604,7 +541,10 @@ public final class HomeActivity extends Activity {
             page.setOnLongClickListener(v -> { options(); return true; });
             strip.addView(page, new LinearLayout.LayoutParams(pages.getWidth(), pages.getHeight()));
         }
-        pages.show(strip, count);
+        // One page more, empty: the library slides over it.
+        strip.addView(new View(this), new LinearLayout.LayoutParams(pages.getWidth(), pages.getHeight()));
+        library.show(apps, getSharedPreferences(USES, MODE_PRIVATE), pages.getWidth());
+        pages.show(strip, count + 1);
         showSearch();
     }
 
@@ -654,7 +594,7 @@ public final class HomeActivity extends Activity {
     /** Pages side by side, which a swipe turns one at a time. */
     private final class Pages extends HorizontalScrollView {
         int page, count = 1;
-        private float downX;
+        private float downX, downY;
         private VelocityTracker speed;
 
         Pages(Context c) {
@@ -669,7 +609,29 @@ public final class HomeActivity extends Activity {
             addView(strip);
             count = pages;
             page = Math.min(page, count - 1);
-            post(() -> scrollTo(page * getWidth(), 0));
+            post(() -> { scrollTo(page * getWidth(), 0); place(); });
+        }
+
+        /** The library moves with the last page, and the dock makes room for it. */
+        void place() {
+            if (searching || getWidth() == 0) return;
+            float left = Math.max(0, (count - 1) * getWidth() - getScrollX()), shown = Math.min(1, left / getWidth());
+            library.setTranslationX(left);
+            library.setVisibility(shown < 1 ? View.VISIBLE : View.INVISIBLE);
+            dock.setAlpha(shown);
+            dots.setAlpha(shown);
+        }
+
+        /** The library, dragged back by `dx`. */
+        void drag(float dx, boolean end, float speed) {
+            if (!end) scrollTo(Math.round((count - 1) * getWidth() - dx), 0);
+            else turn(dx > getWidth() / 3f || speed > dp(400) ? count - 2 : count - 1);
+        }
+
+        @Override
+        protected void onScrollChanged(int l, int t, int oldL, int oldT) {
+            super.onScrollChanged(l, t, oldL, oldT);
+            place();
         }
 
         void turn(int to) {
@@ -688,10 +650,22 @@ public final class HomeActivity extends Activity {
         public boolean dispatchTouchEvent(MotionEvent e) {
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
                 downX = e.getX();
+                downY = e.getY();
                 if (speed != null) speed.recycle();
                 speed = VelocityTracker.obtain();
             }
             if (speed != null) speed.addMovement(e);
+            float down = e.getY() - downY;
+            if (e.getActionMasked() == MotionEvent.ACTION_UP && down > dp(70) && Math.abs(e.getX() - downX) < down / 2) {
+                // Pulled down: the controls on the right, the search elsewhere.
+                MotionEvent c = MotionEvent.obtain(e);
+                c.setAction(MotionEvent.ACTION_CANCEL);
+                super.dispatchTouchEvent(c);
+                c.recycle();
+                if (downX > getWidth() * 0.6f) Controls.show(HomeActivity.this, face, HomeActivity.this::open);
+                else searching(true);
+                return true;
+            }
             return super.dispatchTouchEvent(e);
         }
 
