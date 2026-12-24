@@ -104,7 +104,6 @@ public final class HomeActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        android.util.Log.i("NewUIx", "created");
         look = Prefs.look(this);
         ui = new Ui(this);
         getWindow().setBackgroundDrawable(new BitmapDrawable(getResources(), ui.picture));
@@ -198,7 +197,6 @@ public final class HomeActivity extends Activity {
     }
 
     private void close(boolean slowly) {
-        android.util.Log.i("NewUIx", "close", new Throwable());
         if (searching) searching(false, "");
         if (folder.getVisibility() == View.VISIBLE) closeFolder();
         if (open > 0) {
@@ -300,7 +298,7 @@ public final class HomeActivity extends Activity {
             }
             @Override public void search() { searching(true, ""); }
         });
-        drawer.setVisibility(View.GONE);
+        drawer.setVisibility(View.INVISIBLE);  // laid out already, so that the first swipe is as quick as the others
         stage.addView(drawer);
         folder = new FrameLayout(this);
         folder.setVisibility(View.GONE);
@@ -460,8 +458,8 @@ public final class HomeActivity extends Activity {
     private void drawer(float u) {
         open = Math.max(0, Math.min(1, u));
         boolean any = open > 0;
-        if (any && drawer.getVisibility() != View.VISIBLE) drawer.top();
-        drawer.setVisibility(any ? View.VISIBLE : View.GONE);
+        if (!any && drawer.getVisibility() == View.VISIBLE) drawer.top();  // ready for the next time
+        drawer.setVisibility(any ? View.VISIBLE : View.INVISIBLE);
         drawer.setTranslationY((1 - open) * stage.getHeight() * 0.9f);
         drawer.setAlpha(Math.min(1, open * 1.6f));
         veil(open);
@@ -476,7 +474,6 @@ public final class HomeActivity extends Activity {
     }
 
     private void slide(float to) {
-        android.util.Log.i("NewUIx", "slide " + open + " to " + to, new Throwable());
         ValueAnimator a = ValueAnimator.ofFloat(open, to);
         a.setDuration(Math.round(120 + 200 * Math.abs(to - open)));
         a.setInterpolator(new DecelerateInterpolator(1.8f));
@@ -488,7 +485,7 @@ public final class HomeActivity extends Activity {
         if (on == searching) return;
         searching = on;
         if (on) {
-            drawer.setVisibility(View.GONE);
+            drawer.setVisibility(View.INVISIBLE);
             search.setVisibility(View.VISIBLE);
             search.setAlpha(0);
             search.setTranslationY(-ui.dp(24));
@@ -506,7 +503,7 @@ public final class HomeActivity extends Activity {
     @SuppressLint("ViewConstructor")
     private final class Stage extends FrameLayout {
         private final int slop;
-        private float downX, downY, from;
+        private float downX, downY, startY, from;
         private boolean pulling, down;
         private VelocityTracker speed;
 
@@ -527,7 +524,6 @@ public final class HomeActivity extends Activity {
 
         @Override
         public boolean onInterceptTouchEvent(MotionEvent e) {
-            android.util.Log.i("NewUIx", "intercept " + e.getActionMasked() + " " + e.getY() + " open " + open + " page " + pager.page + " s " + searching + " c " + carried);
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
                 downX = e.getX();
                 downY = e.getY();
@@ -541,7 +537,7 @@ public final class HomeActivity extends Activity {
                 pulling = true;
                 down = open == 0 && dy > 0;
                 from = open;
-                downY = e.getY();
+                startY = downY + Math.signum(dy) * slop;
             }
             return pulling;
         }
@@ -549,9 +545,8 @@ public final class HomeActivity extends Activity {
         @Override
         @SuppressLint("ClickableViewAccessibility")
         public boolean onTouchEvent(MotionEvent e) {
-            android.util.Log.i("NewUIx", "touch " + e.getActionMasked() + " " + e.getY() + " pulling " + pulling + " down " + down + " open " + open);
             if (!pulling) return true;
-            float up = (downY - e.getY()) / (getHeight() * 0.75f);
+            float up = (startY - e.getY()) / (getHeight() * 0.75f);
             int what = e.getActionMasked();
             if (what == MotionEvent.ACTION_MOVE) {
                 if (!down) drawer(from + up);
@@ -562,7 +557,8 @@ public final class HomeActivity extends Activity {
                 if (down) {
                     if (-up > 0.06f && what == MotionEvent.ACTION_UP) pulled();
                 } else {
-                    slide(v > 350 || v > -350 && open > 0.4f ? 1 : 0);
+                    if (what == MotionEvent.ACTION_UP) drawer(from + up);  // where it was let go, however late that is known
+                    slide(v > 350 || v > -350 && open > (from > 0 ? 0.75f : 0.25f) ? 1 : 0);
                 }
             }
             return true;
@@ -672,6 +668,8 @@ public final class HomeActivity extends Activity {
             @Override public void onDrawShadow(Canvas to) { to.drawBitmap(b, 0, 0, new Paint(Paint.FILTER_BITMAP_FLAG)); }
         };
         carried = c;
+        c.x = stage.downX;
+        c.y = stage.downY;
         if (!stage.startDragAndDrop(ClipData.newPlainText("", ""), shadow, c, 0)) carried = null;
     }
 
@@ -680,10 +678,6 @@ public final class HomeActivity extends Activity {
         if (c == null) return false;
         switch (e.getAction()) {
             case DragEvent.ACTION_DRAG_LOCATION:
-                if (c.x == 0 && c.y == 0) {
-                    c.x = e.getX();
-                    c.y = e.getY();
-                }
                 if (!c.moved && Math.hypot(e.getX() - c.x, e.getY() - c.y) > ui.dp(14)) {
                     c.moved = true;
                     if (open > 0) slide(0);
