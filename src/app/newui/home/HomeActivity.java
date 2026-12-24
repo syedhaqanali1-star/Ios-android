@@ -675,6 +675,13 @@ public final class HomeActivity extends Activity {
 
     private boolean drag(DragEvent e) {
         Carried c = carried;
+        if (e.getAction() == DragEvent.ACTION_DRAG_ENDED) {
+            carried = null;
+            remove.setVisibility(View.GONE);
+            store.save();
+            show();
+            return true;
+        }
         if (c == null) return false;
         switch (e.getAction()) {
             case DragEvent.ACTION_DRAG_LOCATION:
@@ -695,14 +702,8 @@ public final class HomeActivity extends Activity {
                 break;
             case DragEvent.ACTION_DROP:
                 carried = null;
-                if (c.moved) drop(c, e);
+                if (c.moved || Math.hypot(e.getX() - c.x, e.getY() - c.y) > ui.dp(14)) drop(c, e);
                 else main.post(() -> held(c));
-                break;
-            case DragEvent.ACTION_DRAG_ENDED:
-                carried = null;
-                remove.setVisibility(View.GONE);
-                store.save();
-                show();
                 break;
             default:
                 break;
@@ -733,6 +734,7 @@ public final class HomeActivity extends Activity {
     }
 
     private void drop(Carried c, DragEvent e) {
+        android.util.Log.d("NewUI", "dropped at " + e.getX() + " " + e.getY() + " from " + c.x + " " + c.y);
         if (over(remove, e)) {
             take(c);
             return;
