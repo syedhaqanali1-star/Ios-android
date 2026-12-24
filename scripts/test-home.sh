@@ -7,7 +7,11 @@ shot() { sleep "${2:-4}"; adb exec-out screencap -p > "$OUT/$1.png"; }
 top() { adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' || true; }
 adb install -r build/apk/duoshell-screens.apk
 adb logcat -c
-adb shell cmd package set-home-activity "$PKG/.HomeActivity"
+# The system may still be taking in the new app.
+for i in 1 2 3 4 5 6; do
+  adb shell cmd package set-home-activity "$PKG/.HomeActivity" && break
+  [ $i -lt 6 ]; sleep 5
+done
 adb shell input keyevent HOME; shot home 8
 echo "after Home: $(top)"; top | grep -q "$PKG/.HomeActivity"
 adb shell input keyevent HOME; sleep 2; top | grep -q "$PKG/.HomeActivity"
