@@ -35,6 +35,7 @@ final class Horizon extends View {
         this.ui = ui;
         this.size = size;
         setClickable(true);
+        setDefaultFocusHighlightEnabled(false);  // a box behind the clock, once a key was used
     }
 
     void taps(Runnable time, Runnable date) {

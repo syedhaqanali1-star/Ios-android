@@ -35,7 +35,11 @@ look; shot settings 3; top | grep -q SettingsActivity; crashed
 for t in Frost Aurora Match; do tap $t; adb shell input keyevent BACK; shot theme-$t 4; top | grep -q HomeActivity; look; done
 tap Smoke; for i in Line Bubble; do tap $i; adb shell input keyevent BACK; shot icons-$i 6; look; done
 tap Original; adb shell input keyevent BACK; sleep 4; crashed
-echo "== desktop"; adb shell wm size 1080x1920; adb shell wm density 160; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5
+look; tap Porcelain; tap Frost; adb shell input keyevent BACK; shot light 6; adb shell input swipe 540 1500 540 500 250; shot light-drawer 3; home
+look; dump; p=$(grep 'text="Aurora"' build/u.xml | tail -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2/'); adb shell input tap $p; sleep 2; tap Aurora; adb shell input keyevent BACK; shot aurora 6
+adb shell input swipe 200 1500 950 1500 180; shot aurora-today 3; home; look; tap Living; tap Smoke; adb shell input keyevent BACK; sleep 4; crashed
+echo "== at rest"; sleep 15; ticks() { adb shell "cat /proc/\$(pidof $PKG)/stat" | awk '{print $14+$15}'; }; a=$(ticks); sleep 30; b=$(ticks); echo "processor at rest: $((b-a)) hundredths of a second in 30 s"
+echo "== desktop"; adb shell wm size 1920x1080; adb shell wm density 160; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 0; sleep 5
 adb shell am start -n "$PKG/.DesktopActivity"; shot desktop 6; tap "All apps"; shot desktop-apps 2; adb shell input text cam; sleep 2; adb shell input keyevent ENTER; sleep 4
 echo "Enter opens: $(top)"; if top | grep -q "$PKG"; then exit 1; fi; crashed
 adb shell settings put system user_rotation 0; adb shell wm size reset; adb shell wm density reset; sleep 5; home
