@@ -17,7 +17,7 @@ import java.util.Set;
 
 /** What lies where on the home screen: apps and folders in the places of the pages, and in the dock. */
 final class Store {
-    static final int DOCK = 5;
+    static final int DOCK = 5, ROWS = 6;
 
     /** An app, or a folder of apps where there is a name. */
     static final class Item {
@@ -52,9 +52,8 @@ final class Store {
         this.columns = columns;
     }
 
-    /** The first page has the clock over it, and room for fewer. */
     int places(int page) {
-        return columns * (page == 0 ? 4 : 6);
+        return columns * ROWS;
     }
 
     void load(List<App> apps) {
@@ -96,6 +95,19 @@ final class Store {
             return;
         }
         if (pages.isEmpty()) pages.add(new Item[places(0)]);
+        if (Prefs.of(c).getInt("grid", 0) < 1) {
+            // Arranged when the dock came with four: its fifth place is filled, once.
+            for (App a : Apps.basics(c, apps)) {
+                if (dock.size() >= DOCK) break;
+                boolean there = false;
+                for (Item i : dock) there |= i.apps.contains(a);
+                if (there) continue;
+                for (Item[] page : pages) for (int i = 0; i < page.length; i++) if (page[i] != null && !page[i].folder() && page[i].apps.contains(a)) page[i] = null;
+                dock.add(new Item(a));
+            }
+            Prefs.of(c).edit().putInt("grid", 1).apply();
+            save();
+        }
     }
 
     private static Item read(JSONObject o, Map<String, App> by) throws JSONException {
@@ -173,6 +185,7 @@ final class Store {
     /** The first arrangement: the apps most phones are used for, folders of the rest by kind. */
     private void fresh(List<App> apps) {
         for (App a : Apps.basics(c, apps)) dock.add(new Item(a));
+        Prefs.of(c).edit().putInt("grid", 1).apply();
         Set<App> used = new HashSet<>();
         for (Item i : dock) used.add(i.apps.get(0));
         pages.add(new Item[places(0)]);
@@ -181,7 +194,7 @@ final class Store {
         int n = 0;
         for (String w : wanted) {
             for (App a : apps) {
-                if (n < 2 * columns && !used.contains(a) && a.key.contains(w)) {
+                if (n < 4 * columns && !used.contains(a) && a.key.contains(w)) {
                     first[n++] = new Item(a);
                     used.add(a);
                     break;
@@ -189,7 +202,7 @@ final class Store {
             }
         }
         for (App a : apps) {
-            if (n >= 2 * columns) break;
+            if (n >= 4 * columns) break;
             if (used.add(a)) first[n++] = new Item(a);
         }
         int[] groups = {R.string.group_social, R.string.group_games, R.string.group_entertainment, R.string.group_shopping, R.string.group_productivity,
@@ -200,7 +213,7 @@ final class Store {
             if (in.size() < 2) continue;
             used.addAll(in);
             Item folder = new Item(c.getString(g), in);
-            if (n < 3 * columns) first[n++] = folder;
+            if (n < ROWS * columns) first[n++] = folder;
             else add(folder);
         }
         save();

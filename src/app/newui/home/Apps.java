@@ -77,6 +77,9 @@ final class Apps {
             }
             if (app != null) used.add(app);
         }
+        for (String more : new String[] {"gallery", "photos", "music", "settings", "clock", "mail"}) {  // up to a full dock
+            for (App a : apps) if (used.size() < Store.DOCK && !used.contains(a) && a.key.contains(more)) { used.add(a); break; }
+        }
         return used;
     }
 }

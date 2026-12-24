@@ -339,7 +339,8 @@ public final class HomeActivity extends Activity {
     }
 
     private int head(int page) {
-        return page == 0 ? Math.min(ui.dp(226), pager.getHeight() * 34 / 100) : ui.dp(8);
+        // The clock takes what six rows of icons with their names leave over.
+        return page == 0 ? Math.max(pager.getHeight() * 22 / 100, Math.min(ui.dp(226), pager.getHeight() - Store.ROWS * ui.dp(ICON + 27))) : ui.dp(8);
     }
 
     private View page(int p) {

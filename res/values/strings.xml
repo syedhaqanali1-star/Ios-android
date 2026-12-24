@@ -68,8 +68,8 @@
     <string name="icons_glass">Glass</string>
     <string name="bubble">Bubble</string>
     <string name="home_screen">Home screen</string>
-    <string name="four">4 columns</string>
-    <string name="five">5 columns</string>
+    <string name="four">4 × 6</string>
+    <string name="five">5 × 6</string>
     <string name="labels">App names</string>
     <string name="swipe_down">Swipe down opens</string>
     <string name="pull_search">Search</string>
