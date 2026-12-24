@@ -28,7 +28,7 @@ adb shell input keyevent 67 67 67 67; adb shell input text "bat"; shot search 3;
 echo "== today"; adb shell input swipe 200 1500 950 1500 180; shot today 3; [ -n "$(at Today)" ]
 home; crashed
 echo "== carry an app onto another: a folder"
-A=$(at Calendar); B=$(at Photos); echo "Calendar $A to Photos $B"
+A=$(at Calendar); B=$(at Clock); echo "Calendar $A to Clock $B"
 carry "$A" "$B"; sleep 3; shot folder-made 6; echo "Calendar now: [$(at Calendar)]"; [ -z "$(at Calendar)" ]
 echo "== customize"; look() { adb shell input swipe 540 300 540 300 1500; sleep 2; tap Customize; }
 look; shot settings 3; top | grep -q SettingsActivity; crashed
