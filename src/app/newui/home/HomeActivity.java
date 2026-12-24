@@ -104,6 +104,7 @@ public final class HomeActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        android.util.Log.i("NewUIx", "created");
         look = Prefs.look(this);
         ui = new Ui(this);
         getWindow().setBackgroundDrawable(new BitmapDrawable(getResources(), ui.picture));
@@ -197,6 +198,7 @@ public final class HomeActivity extends Activity {
     }
 
     private void close(boolean slowly) {
+        android.util.Log.i("NewUIx", "close", new Throwable());
         if (searching) searching(false, "");
         if (folder.getVisibility() == View.VISIBLE) closeFolder();
         if (open > 0) {
@@ -474,6 +476,7 @@ public final class HomeActivity extends Activity {
     }
 
     private void slide(float to) {
+        android.util.Log.i("NewUIx", "slide " + open + " to " + to, new Throwable());
         ValueAnimator a = ValueAnimator.ofFloat(open, to);
         a.setDuration(Math.round(120 + 200 * Math.abs(to - open)));
         a.setInterpolator(new DecelerateInterpolator(1.8f));
@@ -524,6 +527,7 @@ public final class HomeActivity extends Activity {
 
         @Override
         public boolean onInterceptTouchEvent(MotionEvent e) {
+            android.util.Log.i("NewUIx", "intercept " + e.getActionMasked() + " " + e.getY() + " open " + open + " page " + pager.page + " s " + searching + " c " + carried);
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
                 downX = e.getX();
                 downY = e.getY();
@@ -545,6 +549,7 @@ public final class HomeActivity extends Activity {
         @Override
         @SuppressLint("ClickableViewAccessibility")
         public boolean onTouchEvent(MotionEvent e) {
+            android.util.Log.i("NewUIx", "touch " + e.getActionMasked() + " " + e.getY() + " pulling " + pulling + " down " + down + " open " + open);
             if (!pulling) return true;
             float up = (downY - e.getY()) / (getHeight() * 0.75f);
             int what = e.getActionMasked();
