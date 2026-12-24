@@ -8,7 +8,13 @@ authors, changed in December 2026. The iDroid project did not make, test or endo
 
 ![The app screen](https://raw.githubusercontent.com/syedhaqanali1-star/Ios-android/screens/home.png)
 
-## Install
+## Just the home screen
+
+**DuoShell Home** (`DuoShell-Home-*.apk` in the [latest release](https://github.com/syedhaqanali1-star/Ios-android/releases/latest))
+is the glass home screen without iOS. Nothing to set up or download, and it has no Internet permission.
+Its source is in `home/`; `scripts/build-home.sh` builds it.
+
+## Install DuoShell with iOS
 
 1. Check that the phone can run it: Android 11 or later, 6 GB of memory (8 GB is better), 50 GB free,
    and a supported processor and GPU ([details](KNOWN-ISSUES.md)).

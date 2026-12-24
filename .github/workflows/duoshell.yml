@@ -42,6 +42,7 @@ jobs:
             gh release create signing-key build/debug.keystore --draft --title signing-key \
               --notes "The app's signing key. Keep this a draft: never publish or delete it."
           fi
+      - run: scripts/build-home.sh
       - run: scripts/build-duoshell.sh
       - name: Try the home screen on an emulator
         run: |
@@ -53,6 +54,7 @@ jobs:
           timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' ||
             { tail -40 emulator.log; exit 1; }
           sleep 15
+          scripts/test-home-only.sh
           scripts/test-home.sh
       # The latest pictures of the app, on a branch of their own.
       - name: Keep the screenshots
@@ -71,5 +73,6 @@ jobs:
         run: |
           TAG="v$VERSION_NAME"
           cp build/apk/duoshell.apk "DuoShell-$TAG.apk"
-          gh release create "$TAG" "DuoShell-$TAG.apk" --target "$GITHUB_SHA" --latest --title "DuoShell $VERSION_NAME" \
-            --notes "Download **DuoShell-$TAG.apk** below. iDroid and Guest Home are not needed. Based on an iDroid beta (b0020f9); source: this repository at $TAG."
+          cp build/home/duoshell-home.apk "DuoShell-Home-$TAG.apk"
+          gh release create "$TAG" "DuoShell-Home-$TAG.apk" "DuoShell-$TAG.apk" --target "$GITHUB_SHA" --latest --title "DuoShell $VERSION_NAME" \
+            --notes "**DuoShell-Home-$TAG.apk** is the home screen alone: small, nothing to download or set up. **DuoShell-$TAG.apk** also runs iOS, which it downloads (11 GB). Based on an iDroid beta (b0020f9); source: this repository at $TAG."

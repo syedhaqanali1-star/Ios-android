@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">DuoShell Home</string>
+    <string name="home_options">Options</string>
+    <string name="home_default">Make DuoShell the home screen</string>
+    <string name="home_search">Search</string>
+    <string name="home_cancel">Cancel</string>
+    <string name="home_page">Page %1$d of %2$d</string>
+    <string name="home_wallpaper">Wallpaper</string>
+    <string name="home_change">Change home app</string>
+    <string name="home_app_info">App info</string>
+    <string name="home_uninstall">Uninstall</string>
+    <string name="home_failed">Could not open that</string>
+</resources>
