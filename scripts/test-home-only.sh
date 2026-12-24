@@ -52,6 +52,7 @@ adb shell am start -n "$PKG/.DesktopActivity"; sleep 3; tap "DuoShell Desktop"; 
 adb shell settings put system user_rotation 0; adb shell wm size reset; adb shell wm density reset; sleep 6
 adb shell input keyevent HOME; sleep 4; top | grep -q "$PKG/.HomeActivity"
 if adb logcat -d | grep -A25 "FATAL EXCEPTION" | grep -A25 "$PKG"; then echo "crashed"; exit 1; fi
+sleeps() { adb shell input keyevent POWER; sleep 6; adb shell input keyevent WAKEUP; sleep 3; }
 # A monitor is plugged in, and Android asked to make it a desktop: ours opens on it, filling it.
 adb shell settings put global force_desktop_mode_on_external_displays 1
 adb shell settings put global overlay_display_devices 1920x1080/160; sleep 14
@@ -63,6 +64,11 @@ adb shell settings delete global overlay_display_devices; sleep 6
 echo "after unplugging: [$(desk)]"; [ -z "$(desk)" ]; adb shell settings delete global force_desktop_mode_on_external_displays
 adb shell input keyevent HOME; sleep 3; top | grep -q "$PKG/.HomeActivity"
 if adb logcat -d | grep -A25 "FATAL EXCEPTION" | grep -A25 "$PKG"; then echo "crashed"; exit 1; fi
+# Another home app has run on the monitor: is ours still let open its lock screen?
+adb logcat -c; sleeps; echo "lock without the permission: [$(top)]"
+adb logcat -d | grep -iE "background activity|BAL_|Abort" | cut -c1-420 | head -3
+adb shell input swipe 540 1900 540 700 250; sleep 3; adb shell input keyevent HOME; sleep 2
+adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow
 # The lock screen: over a real PIN lock, which it must not open by itself.
 adb shell locksettings set-pin 1234
 adb shell cmd notification allow_listener "$PKG/$PKG.Notes"; sleep 2

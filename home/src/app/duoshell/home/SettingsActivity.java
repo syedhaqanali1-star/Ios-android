@@ -146,6 +146,14 @@ public final class SettingsActivity extends Activity {
         });
         boolean desk = Dex.auto(this);
         row(g, R.drawable.ic_apps, 0xFF14A3A8, R.string.set_desk, onOff(desk), false, v -> flip(Dex.AUTO, !desk));
+        row(g, R.drawable.ic_lock, 0xFF34B36A, R.string.set_over, onOff(Settings.canDrawOverlays(this)), false, v -> {
+            Toast.makeText(this, R.string.set_over_how, Toast.LENGTH_LONG).show();
+            try {
+                startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+            } catch (RuntimeException e) {
+                go(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
+            }
+        });
         phone(g, R.drawable.ic_home, 0xFF5B6CFF, R.string.home_change, Settings.ACTION_HOME_SETTINGS, false);
         int y = scroll.getScrollY();
         scroll.removeAllViews();

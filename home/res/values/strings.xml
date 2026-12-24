@@ -87,4 +87,6 @@
     <string name="desk_controls">Controls</string>
     <string name="desk_fill">Fill the screen</string>
     <string name="set_desk">Open the desktop with DeX</string>
+    <string name="set_over">Open by itself after DeX</string>
+    <string name="set_over_how">Allow DuoShell Home to appear on top</string>
 </resources>
