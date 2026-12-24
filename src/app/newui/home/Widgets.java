@@ -86,7 +86,7 @@ final class Widgets {
     int[] size(AppWidgetProviderInfo i, float w, float h, int columns, int rows) {
         if (android.os.Build.VERSION.SDK_INT >= 31 && i.targetCellWidth > 0 && i.targetCellHeight > 0)
             return new int[] {Math.min(columns, i.targetCellWidth), Math.min(rows, i.targetCellHeight)};
-        return new int[] {Math.max(1, Math.min(columns, (int) Math.ceil((i.minWidth - ui.dp(12)) / w))), Math.max(1, Math.min(rows, (int) Math.ceil((i.minHeight - ui.dp(12)) / h)))};
+        return new int[] {Math.max(1, Math.min(columns, (int) Math.ceil(i.minWidth / w))), Math.max(1, Math.min(rows, (int) Math.ceil(i.minHeight / h)))};
     }
 
     AppWidgetProviderInfo find(String provider) {

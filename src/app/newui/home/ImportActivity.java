@@ -468,6 +468,19 @@ public final class ImportActivity extends Activity {
                 android.util.Log.i("NewUI", "seen " + who.get(t.icon).name + " " + Math.round(t.x) + " " + Math.round(t.y) + " " + Math.round(t.size) + " " + t.score);
                 (t.y > s.h * 0.79f ? s.dock : s.page).add(t);
             }
+            // The dock is one line: what lies under or over it belongs to a search bar.
+            float line = 0;
+            int most = 0;
+            for (Match.Hit t : s.dock) {
+                int n = 0;
+                for (Match.Hit o : s.dock) if (Math.abs(o.y - t.y) < t.size * 0.35f) n++;
+                if (n > most) {
+                    most = n;
+                    line = t.y;
+                }
+            }
+            float dock = line;
+            s.dock.removeIf(t -> Math.abs(t.y - dock) >= t.size * 0.35f);
             if (!s.page.isEmpty() || !s.dock.isEmpty()) all.add(s);
         }
         if (all.isEmpty()) return null;
@@ -563,7 +576,7 @@ public final class ImportActivity extends Activity {
             int w = 0, h = 1;
             while (i % s.columns + w < s.columns && s.free(page, i, w + 1, 1, null)) w++;
             if (w == 0) continue;
-            while (i / s.columns + h < last && s.free(page, i, w, h + 1, null)) h++;
+            while (h < 2 && i / s.columns + h < last && s.free(page, i, w, h + 1, null)) h++;
             if (w * h >= 2) page[i] = new Store.Item("hole", 0, w, h);
         }
     }

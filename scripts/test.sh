@@ -66,7 +66,7 @@ adb shell settings put system user_rotation 0; adb shell wm size reset; adb shel
 echo "== monitor"; adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow
 desk() { adb shell dumpsys activity activities | tr -d '\r' | awk '/^Display #/{d=$2} /\* Hist .*newui.*DesktopActivity/ && !s[d]++ {print d}' | tr '\n' ' '; }
 adb shell am force-stop "$PKG"; home; sleep 3
-echo "a monitor that is no desktop: asked for"; adb shell settings put global overlay_display_devices 1920x1080/160; sleep 8; shot offer 1; tap "Open my desktop on the big screen"; sleep 5; echo "on display: $(desk)"; [ -n "$(desk)" ]; adb shell settings delete global overlay_display_devices; sleep 6; home
+echo "a monitor that is no desktop: asked for"; adb shell settings put global overlay_display_devices 1920x1080/160; sleep 8; shot offer 1; adb shell input swipe 300 940 300 940 1500; sleep 2; tap "Home screen options"; tap Customize; for i in 1 2 3 4 5 6; do adb shell input swipe 540 1900 540 900 300; sleep 1; done; shot settings-foot 1; tap "Open my desktop on the big screen"; sleep 5; echo "on display: $(desk)"; [ -n "$(desk)" ]; adb shell settings delete global overlay_display_devices; sleep 6; home
 adb shell settings put global force_desktop_mode_on_external_displays 1; adb shell settings put global overlay_display_devices 1920x1080/160; sleep 14
 echo "on display: $(desk)"; [ "$(desk)" = "#3 " ]
 adb shell settings delete global overlay_display_devices; sleep 6; echo "unplugged: [$(desk)]"; [ -z "$(desk)" ]
