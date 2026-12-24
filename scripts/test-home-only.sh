@@ -65,8 +65,8 @@ echo "after unplugging: [$(desk)]"; [ -z "$(desk)" ]; adb shell settings delete 
 adb shell input keyevent HOME; sleep 3; top | grep -q "$PKG/.HomeActivity"
 if adb logcat -d | grep -A25 "FATAL EXCEPTION" | grep -A25 "$PKG"; then echo "crashed"; exit 1; fi
 # Another home app has run on the monitor: is ours still let open its lock screen?
-adb logcat -c; sleeps; echo "lock without the permission: [$(top)]"
-adb logcat -d | grep -iE "background activity|BAL_|Abort" | cut -c1-420 | head -3
+adb shell am start -a android.settings.SETTINGS; sleep 12; adb logcat -c; sleeps; echo "lock over an app, without the permission: [$(top)]"
+adb logcat -d | grep -iE "background activity|BAL_" | grep -i duoshell | cut -c1-900 | head -4
 adb shell input swipe 540 1900 540 700 250; sleep 3; adb shell input keyevent HOME; sleep 2
 adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow
 # The lock screen: over a real PIN lock, which it must not open by itself.
