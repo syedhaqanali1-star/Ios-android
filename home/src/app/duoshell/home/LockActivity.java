@@ -240,12 +240,14 @@ public final class LockActivity extends Activity {
         String date = DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEMMMMd");
         day.setFormat12Hour(date);
         day.setFormat24Hour(date);
+        day.setGravity(Gravity.CENTER);
         page.addView(day);
         TextClock time = text(new TextClock(this), 96, 0xF2FFF3EA);
         time.setFormat12Hour("h:mm");
         time.setFormat24Hour("HH:mm");
         time.setTypeface(Typeface.create(face, Typeface.BOLD));
         time.setPadding(0, dp(6), 0, 0);
+        time.setGravity(Gravity.CENTER);
         page.addView(time);
         page.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1));
 

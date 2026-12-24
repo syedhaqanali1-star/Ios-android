@@ -55,7 +55,7 @@ final class Shape {
         }
         int w = r - l + 1, h = bottom - t + 1;
         boolean even = w > 0 && h > 0 && Math.min(w, h) >= 0.85f * Math.max(w, h);
-        if (even && solid >= 0.74f * w * h) {
+        if (even && solid >= 0.775f * w * h) {
             // The plate's colour, just inside the middles of its four sides, fills the corners it lacks.
             int in = Math.max(1, w / 25), mx = l + w / 2, my = t + h / 2;
             int[] at = {px[(t + in) * size + mx], px[(bottom - in) * size + mx], px[my * size + l + in], px[my * size + r - in]};
