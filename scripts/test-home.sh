@@ -1,0 +1,21 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Runs the home screen on the connected emulator: it becomes the default, survives Home presses.
+set -eu
+PKG=app.duoshell.run; OUT=build/screens; mkdir -p "$OUT"
+shot() { sleep "${2:-4}"; adb exec-out screencap -p > "$OUT/$1.png"; }
+top() { adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' || true; }
+adb install -r build/apk/duoshell-screens.apk
+adb logcat -c
+adb shell cmd package set-home-activity "$PKG/.HomeActivity"
+adb shell input keyevent HOME; shot home 8
+echo "after Home: $(top)"; top | grep -q "$PKG/.HomeActivity"
+adb shell input keyevent HOME; sleep 2; top | grep -q "$PKG/.HomeActivity"
+adb shell am start -n "$PKG/.MainActivity"; shot setup 5
+echo "app opened: $(top)"; top | grep -q "$PKG/"
+adb shell input keyevent HOME; sleep 3
+echo "back Home: $(top)"; top | grep -q "$PKG/.HomeActivity"
+adb shell input keyevent BACK; sleep 2; top | grep -q "$PKG/.HomeActivity"
+adb logcat -d > "$OUT/logcat.txt"
+if grep -A25 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -A25 "$PKG"; then echo "crashed"; exit 1; fi
+echo "home screen test passed"
