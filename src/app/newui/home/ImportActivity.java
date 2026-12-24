@@ -466,7 +466,7 @@ public final class ImportActivity extends Activity {
             b.copy(Bitmap.Config.ARGB_8888, false).getPixels(px, 0, s.w, 0, 0, s.w, s.h);
             for (Match.Hit t : Match.find(px, s.w, s.h, icons, SIDE, 0.80f)) {
                 android.util.Log.i("NewUI", "seen " + who.get(t.icon).name + " " + Math.round(t.x) + " " + Math.round(t.y) + " " + Math.round(t.size) + " " + t.score);
-                (t.y > s.h * 0.82f ? s.dock : s.page).add(t);
+                (t.y > s.h * 0.79f ? s.dock : s.page).add(t);
             }
             if (!s.page.isEmpty() || !s.dock.isEmpty()) all.add(s);
         }

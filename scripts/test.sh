@@ -34,12 +34,12 @@ A=$(at Calendar); B=$(at Clock); echo "Calendar $A to Clock $B"
 carry "$A" "$B"; sleep 3; shot folder-made 6; echo "Calendar now: [$(at Calendar)]"; [ -z "$(at Calendar)" ]
 echo "== weather"; tap "Tap to set your town"; adb shell input text "Boston,%sMA"; sleep 1; tap Find; sleep 5; dump; p=$(grep -E 'text="Boston  .*Massachusetts' build/u.xml | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2/' | awk '{print $1+60, $2+40}'); echo "Boston at $p"; adb exec-out screencap -p > $OUT/town.png; [ -n "$p" ]; adb shell input tap $p; shot weather 9
 dump; grep -oE 'content-desc="Boston[^"]*"' build/u.xml; grep -qE 'content-desc="Boston, -?[0-9]+°' build/u.xml; crashed
-echo "== a widget of another app"; adb shell appwidget grantbind --package "$PKG" --user 0; hold() { adb shell input swipe 540 300 540 300 1500; sleep 2; }
+echo "== a widget of another app"; adb shell appwidget grantbind --package "$PKG" --user 0; hold() { adb shell input swipe 540 300 540 300 1500; sleep 2; tap "Home screen options"; }
 hold; tap "Add a widget"; shot widgets 2; for i in $(seq 14); do p=$(at Digital); [ -z "$p" ] || break; adb shell input swipe 540 1600 540 800 300; sleep 1; done; echo "Digital at $p"; [ -n "$p" ]; adb shell input tap $p; shot widget 7
 adb shell dumpsys appwidget | tr -d '\r' | grep -A14 "^Widgets:" | grep -c "$PKG" ; crashed
 W=$(grep -m1 -oE 'package="com.google.android.deskclock"[^>]*bounds="[^"]*"' <(dump; cat build/u.xml) | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); echo "the widget at $W"
 if [ -n "$W" ]; then set -- $W; adb shell input swipe $1 $2 $1 $2 1500; sleep 2; tap Resize; shot resize 1; adb shell input keyevent BACK; sleep 2; fi; home; crashed
-echo "== customize"; look() { adb shell input swipe 540 300 540 300 1500; sleep 2; tap Customize; }
+echo "== customize"; look() { hold; tap Customize; }
 look; shot settings 3; top | grep -q SettingsActivity; crashed
 for t in Smoke Frost Aurora Match; do tap $t; adb shell input keyevent BACK; shot theme-$t 4; top | grep -q HomeActivity; look; done
 tap Crystal; for i in Original Line Bubble; do adb shell input swipe 900 1640 500 1640 400; sleep 2; tap $i; adb shell input keyevent BACK; shot icons-$i 6; look; done

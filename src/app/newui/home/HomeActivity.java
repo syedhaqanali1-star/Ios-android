@@ -1050,7 +1050,11 @@ public final class HomeActivity extends Activity {
     /** Held and let go without being carried: its menu. */
     private void held(Carried c) {
         if (c.item.large()) {
-            ui.menu(getString(R.string.widget), new CharSequence[] {getString(R.string.resize), getString(R.string.change_widget), getString(R.string.remove)}, i -> {
+            ui.menu(getString(R.string.widget), new CharSequence[] {getString(R.string.resize), getString(R.string.change_widget), getString(R.string.remove), getString(R.string.home_options)}, i -> {
+                if (i == 3) {
+                    options();
+                    return;
+                }
                 if (i == 0) {
                     frame = new Frame(c.item, c.page, c.place);
                     stage.addView(frame, new FrameLayout.LayoutParams(Ui.FULL, Ui.FULL));

@@ -173,4 +173,5 @@
     <string name="copy_undo">Put back what I had</string>
     <string name="copy_done">Your home screen was copied</string>
     <string name="copy_back">Your earlier arrangement is back</string>
+    <string name="home_options">Home screen options</string>
 </resources>
