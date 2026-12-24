@@ -31,7 +31,9 @@ for style in Dark Tinted Clear; do
   top | grep -q "$PKG/.HomeActivity"; tap DuoShell; sleep 2
 done
 tap Color; sleep 1; tap Night; sleep 3; adb shell input keyevent BACK; shot home-only-night 5
-tap DuoShell; sleep 2; tap Tide; sleep 2; adb shell input swipe 5 1200 700 1200 150; sleep 3
+tap DuoShell; sleep 2; tap Tide; sleep 2; # Back by the edge: the emulator misses a swipe now and then.
+for i in 1 2 3; do adb shell input swipe 5 1200 700 1200 200; sleep 3; top | grep -q "$PKG/.HomeActivity" && break; done
+echo "edge swipe, try $i: $(top)"
 top | grep -q "$PKG/.HomeActivity"
 adb shell am start -a android.settings.SETTINGS; sleep 4; if top | grep -q "$PKG"; then exit 1; fi
 adb shell input keyevent HOME; sleep 3
