@@ -20,4 +20,17 @@
     <string name="widget_no_alarm">No alarm</string>
     <string name="widget_charging">Charging</string>
     <string name="widget_battery_left">Battery left</string>
+    <string name="lock_title">Lock screen</string>
+    <string name="lock_on">Turn it on</string>
+    <string name="lock_off">Turn it off</string>
+    <string name="lock_notes_on">Allow notifications on it</string>
+    <string name="lock_notes_off">Notification access</string>
+    <string name="lock_text_on">Show what messages say</string>
+    <string name="lock_text_off">Hide what messages say</string>
+    <string name="lock_swipe">Swipe up to open</string>
+    <string name="lock_torch">Flashlight</string>
+    <string name="lock_camera">Camera</string>
+    <string name="lock_hidden">Notification</string>
+    <string name="lock_now">now</string>
+    <string name="lock_more">%1$d more</string>
 </resources>

@@ -97,15 +97,23 @@ final class Glass {
 
     /** What light does on a rounded edge: bright where it falls, faint along the sides, a glint opposite. */
     static void rim(Canvas c, RectF at, float radius, float width, int strength) {
+        android.graphics.Path p = new android.graphics.Path();
+        p.addRoundRect(at, radius, radius, android.graphics.Path.Direction.CW);
+        rim(c, at, p, width, strength);
+    }
+
+    /** The same along any outline: the half of the line that falls inside it is drawn. */
+    static void rim(Canvas c, RectF at, android.graphics.Path outline, float width, int strength) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(width);
+        p.setStrokeWidth(2 * width);
         p.setShader(new LinearGradient(at.left, at.top, at.left + at.width() * 0.6f, at.bottom,
                 new int[] {alpha(strength), alpha(strength / 5), alpha(strength / 8), alpha(strength * 3 / 5)},
                 new float[] {0, 0.35f, 0.7f, 1}, Shader.TileMode.CLAMP));
-        RectF in = new RectF(at);
-        in.inset(width / 2, width / 2);
-        c.drawRoundRect(in, radius - width / 2, radius - width / 2, p);
+        c.save();
+        c.clipPath(outline);
+        c.drawPath(outline, p);
+        c.restore();
     }
 
     private static int alpha(int a) {

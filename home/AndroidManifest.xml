@@ -33,6 +33,7 @@
         </intent>
     </queries>
     <application
+        android:name=".LockWatch"
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="true">
@@ -58,5 +59,26 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- The lock screen, over the phone's own, which stays locked beneath it. -->
+        <activity
+            android:name=".LockActivity"
+            android:exported="false"
+            android:theme="@style/Lock"
+            android:enableOnBackInvokedCallback="false"
+            android:showWhenLocked="true"
+            android:taskAffinity="app.duoshell.home.lock"
+            android:launchMode="singleInstance"
+            android:excludeFromRecents="true"
+            android:screenOrientation="portrait" />
+        <!-- Its notifications, only where the user gives access in Android's settings. -->
+        <service
+            android:name=".Notes"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

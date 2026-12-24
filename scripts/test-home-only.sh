@@ -25,5 +25,21 @@ adb shell input keyevent HOME; sleep 3
 echo "Home from an app: $(top)"; top | grep -q "$PKG/.HomeActivity"
 adb shell input keyevent BACK; sleep 2; top | grep -q "$PKG/.HomeActivity"
 if adb logcat -d | grep -A25 "FATAL EXCEPTION" | grep -A25 "$PKG"; then echo "crashed"; exit 1; fi
+# The lock screen: over a real PIN lock, which it must not open by itself.
+adb shell locksettings set-pin 1234
+adb shell cmd notification allow_listener "$PKG/$PKG.Notes"; sleep 2
+adb shell cmd notification post -S bigtext -t Maya note1 '"See you at the game on Saturday"'
+adb shell cmd notification post -t Coach note2 '"Practice moved to 5"'
+adb shell am start -a android.settings.SETTINGS; sleep 3
+adb shell input keyevent POWER; sleep 6; adb shell input keyevent WAKEUP; sleep 3
+echo "woken: $(top)"; shot lock 2; top | grep -q "$PKG/.LockActivity"
+echo "beneath: $(adb shell dumpsys trust | grep -m1 -oE 'deviceLocked=[01]')"; adb shell dumpsys trust | grep -q 'deviceLocked=1'
+adb shell input swipe 540 1900 540 700 250; sleep 3; shot lock-pin 1
+echo "after the swipe: $(adb shell dumpsys trust | grep -m1 -oE 'deviceLocked=[01]')"; adb shell dumpsys trust | grep -q 'deviceLocked=1'
+adb shell input text 1234; adb shell input keyevent ENTER; sleep 5
+echo "after the PIN: $(adb shell dumpsys trust | grep -m1 -oE 'deviceLocked=[01]') $(top)"
+adb shell dumpsys trust | grep -q 'deviceLocked=0'; if top | grep -q LockActivity; then exit 1; fi
+adb shell locksettings clear --old 1234
+if adb logcat -d | grep -A25 "FATAL EXCEPTION" | grep -A25 "$PKG"; then echo "crashed"; exit 1; fi
 adb uninstall "$PKG"
 echo "home only test passed"

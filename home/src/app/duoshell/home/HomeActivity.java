@@ -63,7 +63,7 @@ import java.util.Locale;
 public final class HomeActivity extends Activity {
     /** The width of an app's tile, in dp. */
     private static final int ICON = 60;
-    private static final String PREFS = "home", CLEAR = "clear-icons";
+    private static final String PREFS = "home", CLEAR = "clear-icons", DRESSED = "own-wallpaper-set";
     private volatile boolean clear;  // icons as clear glass
 
     private static final class App {
@@ -134,6 +134,11 @@ public final class HomeActivity extends Activity {
         super.onResume();
         makeDefault.setVisibility(isDefaultHome() ? View.GONE : View.VISIBLE);
         if (searching) searching(false);
+        // DuoShell's wallpaper comes with it, once; afterwards the user's choice stays.
+        if (isDefaultHome() && !LockWatch.prefs(this).getBoolean(DRESSED, false)) {
+            LockWatch.prefs(this).edit().putBoolean(DRESSED, true).apply();
+            ownWallpaper();
+        }
     }
 
     @Override
@@ -162,9 +167,7 @@ public final class HomeActivity extends Activity {
     // ---- what Home does ----
 
     private boolean isDefaultHome() {
-        ResolveInfo r = getPackageManager().resolveActivity(
-                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
-        return r != null && r.activityInfo != null && getPackageName().equals(r.activityInfo.packageName);
+        return LockWatch.isDefaultHome(this);
     }
 
     private void open(Intent intent) {
@@ -304,13 +307,29 @@ public final class HomeActivity extends Activity {
             getString(clear ? R.string.home_colour : R.string.home_clear),
             getString(R.string.home_wallpaper),
             getString(R.string.home_own_wallpaper),
+            getString(R.string.lock_title),
             getString(R.string.home_change),
         };
         Glass.menu(this, getString(R.string.home_options), names, face, (d, i) -> {
             if (i == 0) clear(!clear);
             else if (i == 1) open(new Intent(Intent.ACTION_SET_WALLPAPER));
             else if (i == 2) ownWallpaper();
+            else if (i == 3) lockOptions();
             else open(new Intent(Settings.ACTION_HOME_SETTINGS));
+        });
+    }
+
+    private void lockOptions() {
+        boolean on = LockWatch.on(this), say = LockWatch.prefs(this).getBoolean(LockWatch.TEXT, false);
+        String[] names = {
+            getString(on ? R.string.lock_off : R.string.lock_on),
+            getString(Notes.allowed(this) ? R.string.lock_notes_off : R.string.lock_notes_on),
+            getString(say ? R.string.lock_text_off : R.string.lock_text_on),
+        };
+        Glass.menu(this, getString(R.string.lock_title), names, face, (d, i) -> {
+            if (i == 0) LockWatch.prefs(this).edit().putBoolean(LockWatch.LOCK, !on).apply();
+            else if (i == 1) open(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+            else LockWatch.prefs(this).edit().putBoolean(LockWatch.TEXT, !say).apply();
         });
     }
 
@@ -340,7 +359,7 @@ public final class HomeActivity extends Activity {
     // ---- the tiles ----
 
     /** Android's own plain letters, whatever font the phone's maker lets the user put over them. */
-    private static Typeface plain() {
+    static Typeface plain() {
         for (String file : new String[] {"/system/fonts/Roboto-Regular.ttf", "/system/fonts/RobotoStatic-Regular.ttf"}) {
             if (!new java.io.File(file).canRead()) continue;
             try {
@@ -370,31 +389,34 @@ public final class HomeActivity extends Activity {
     }
 
     private Drawable tile(Drawable own) {
-        int size = dp(ICON);
+        return clear ? glassTile(own, dp(ICON)) : colourTile(this, own, dp(ICON));
+    }
+
+    static Drawable colourTile(Context context, Drawable own, int size) {
         Bitmap picture = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(picture);
-        if (clear) return glassTile(own, size);
         if (own instanceof AdaptiveIconDrawable) {
             // The layers reach past the visible part by a quarter of it on every side.
             AdaptiveIconDrawable layers = (AdaptiveIconDrawable) own;
             int past = Math.round(size * AdaptiveIconDrawable.getExtraInsetFraction());
+            c.drawColor(Color.WHITE);
             for (Drawable layer : new Drawable[] {layers.getBackground(), layers.getForeground()}) {
                 if (layer == null) continue;
                 layer.setBounds(-past, -past, size + past, size + past);
                 layer.draw(c);
             }
         } else if (own != null) {
-            c.drawColor(Color.WHITE);
-            int in = size / 9;
-            own.setBounds(in, in, size - in, size - in);
-            own.draw(c);
+            Shape.old(c, own, size);
         }
         Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setShader(new BitmapShader(picture, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
-        new Canvas(out).drawRoundRect(0, 0, size, size, size * 0.24f, size * 0.24f, paint);
-        Glass.rim(new Canvas(out), new RectF(0, 0, size, size), size * 0.24f, dp(1), 170);
-        return new BitmapDrawable(getResources(), out);
+        RectF all = new RectF(0, 0, size, size);
+        android.graphics.Path shape = Shape.tile(all);
+        Canvas o = new Canvas(out);
+        o.drawPath(shape, paint);
+        Glass.rim(o, all, shape, Math.max(1, size / 60f), 170);
+        return new BitmapDrawable(context.getResources(), out);
     }
 
     /** The same tile as clear glass: the icon's one-colour picture where the app has one, else its picture in greys. */
@@ -402,12 +424,10 @@ public final class HomeActivity extends Activity {
         Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
         RectF all = new RectF(0, 0, size, size);
-        float corner = size * 0.24f;
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setShader(new android.graphics.LinearGradient(0, 0, 0, size, 0x66FFFFFF, 0x33FFFFFF, Shader.TileMode.CLAMP));
-        c.drawRoundRect(all, corner, corner, p);
-        android.graphics.Path shape = new android.graphics.Path();
-        shape.addRoundRect(all, corner, corner, android.graphics.Path.Direction.CW);
+        android.graphics.Path shape = Shape.tile(all);
+        c.drawPath(shape, p);
         c.save();
         c.clipPath(shape);
         Drawable mark = null;
@@ -440,7 +460,7 @@ public final class HomeActivity extends Activity {
             c.restore();
         }
         c.restore();
-        Glass.rim(c, all, corner, dp(1), 215);
+        Glass.rim(c, all, shape, dp(1), 215);
         return new BitmapDrawable(getResources(), out);
     }
 
