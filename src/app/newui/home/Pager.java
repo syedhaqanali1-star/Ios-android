@@ -61,6 +61,10 @@ final class Pager extends HorizontalScrollView {
     }
 
     void turn(int to) {
+        if (count() == 0) {  // the pages are not there yet: stay() goes to it
+            page = Math.max(0, to);
+            return;
+        }
         page = Math.max(0, Math.min(count() - 1, to));
         smoothScrollTo(page * getWidth(), 0);
         place();

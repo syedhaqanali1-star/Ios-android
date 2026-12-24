@@ -36,7 +36,7 @@ for t in Smoke Frost Aurora Match; do tap $t; adb shell input keyevent BACK; sho
 tap Crystal; for i in Original Line Bubble; do tap $i; adb shell input keyevent BACK; shot icons-$i 6; look; done
 adb shell input swipe 540 1695 540 1690 50; dump; p=$(grep 'text="Glass"' build/u.xml | tail -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2/'); adb shell input tap $p; sleep 2; adb shell input keyevent BACK; sleep 4; crashed
 row() { adb shell input swipe 900 1100 $1 1100 400; sleep 2; }
-look; row 200; tap Porcelain; adb shell input keyevent BACK; shot light 6; adb shell input swipe 540 1500 540 500 250; shot light-drawer 3; home
+look; row 200; tap Porcelain; sleep 4; adb shell input keyevent BACK; shot light 6; adb shell input swipe 540 1500 540 500 250; shot light-drawer 3; home
 look; row 500; dump; p=$(grep 'text="Aurora"' build/u.xml | tail -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2/'); adb shell input tap $p; sleep 2; adb shell input keyevent BACK; shot aurora 6
 adb shell input swipe 200 1500 950 1500 180; shot aurora-today 3; home; look; tap Living; adb shell input keyevent BACK; shot living 6; look; tap Flow; adb shell input keyevent BACK; sleep 4; crashed
 echo "== at rest"; sleep 15; ticks() { adb shell "cat /proc/\$(pidof $PKG)/stat" | awk '{print $14+$15}'; }; a=$(ticks); sleep 30; b=$(ticks); echo "processor at rest: $((b-a)) hundredths of a second in 30 s"
