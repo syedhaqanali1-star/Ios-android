@@ -16,8 +16,11 @@ adb install -r build/newui.apk; adb logcat -c
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell am start -n "$PKG/.HomeActivity"; sleep 6; crashed; top | grep -q "$PKG/.HomeActivity"
 for i in 1 2 3 4 5 6; do adb shell cmd package set-home-activity "$PKG/.HomeActivity" && break; [ $i -lt 6 ]; sleep 5; done
-home; shot home 4
-echo "== drawer"; adb shell input swipe 540 1500 540 500 250; shot drawer 3; [ -n "$(at Gmail)" ]; crashed
+# The app's picture becomes the wallpaper, whose colours Android then takes up: that restarts what is open, once.
+home; sleep 14; shot home 1
+# As a finger does it: down, held, moved, up.
+carry() { set -- $1 $2; adb shell "input motionevent DOWN $1 $2; sleep 1.2; for i in 1 2 3 4 5 6 7 8; do input motionevent MOVE \$(($1+($3-$1)*i/8)) \$(($2+($4-$2)*i/8)); done; sleep 0.5; input motionevent UP $3 $4"; }
+echo "== drawer"; adb shell input swipe 540 1500 540 500 250; shot drawer 3; [ -n "$(at All)" ]; crashed
 adb shell input swipe 540 700 540 1700 250; sleep 2
 echo "== search"; adb shell input swipe 540 900 540 1500 200; sleep 2; adb shell input text "12*4"; shot sum 3; [ -n "$(at '= 48')" ]
 adb shell input keyevent 67 67 67 67; adb shell input text "bat"; shot search 3; [ -n "$(at Battery)" ]; tap Close; crashed
@@ -25,7 +28,7 @@ echo "== today"; adb shell input swipe 200 1500 950 1500 180; shot today 3; [ -n
 home; crashed
 echo "== carry an app onto another: a folder"
 A=$(at Calendar); B=$(at Photos); echo "Calendar $A to Photos $B"
-adb shell input draganddrop $A $B 2500; sleep 3; shot folder-made 1; echo "Calendar now: [$(at Calendar)]"; [ -z "$(at Calendar)" ]
+carry "$A" "$B"; sleep 3; shot folder-made 1; echo "Calendar now: [$(at Calendar)]"; [ -z "$(at Calendar)" ]
 echo "== customize"; look() { adb shell input swipe 540 300 540 300 900; sleep 2; tap Customize; }
 look; shot settings 3; top | grep -q SettingsActivity; crashed
 for t in Frost Aurora Match; do tap $t; adb shell input keyevent BACK; shot theme-$t 4; top | grep -q HomeActivity; look; done

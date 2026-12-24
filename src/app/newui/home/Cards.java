@@ -70,7 +70,8 @@ final class Cards {
         cell.addView(new Ring(ui, level), Ui.at(ui.dp(74), ui.dp(74)));
         TextView t = ui.text(ui.a.getString(name), 13, ui.t.faint);
         t.setPadding(0, ui.dp(8), 0, 0);
-        cell.addView(t);
+        t.setGravity(Gravity.CENTER);
+        cell.addView(t, Ui.at(Ui.FULL, Ui.WRAP));
         ui.press(cell);
         cell.setOnClickListener(v -> ui.go(new Intent(to)));
         row.addView(cell, new LinearLayout.LayoutParams(0, Ui.WRAP, 1));
