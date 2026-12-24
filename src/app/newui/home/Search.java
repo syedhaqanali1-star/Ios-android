@@ -292,7 +292,10 @@ final class Search extends FrameLayout {
         android.widget.HorizontalScrollView scroll = new android.widget.HorizontalScrollView(ui.a);
         scroll.setHorizontalScrollBarEnabled(false);
         LinearLayout row = ui.row();
-        for (Engines.Engine e : Engines.all(ui.a)) {
+        List<Engines.Engine> all = Engines.all(ui.a);
+        Engines.Engine now = Engines.now(ui.a);
+        all.sort((x, y) -> Boolean.compare(y.key.equals(now.key), x.key.equals(now.key)));
+        for (Engines.Engine e : all) {
             boolean on = e.key.equals(Engines.now(ui.a).key);
             LinearLayout chip = ui.row();
             chip.setPadding(ui.dp(12), 0, ui.dp(16), 0);

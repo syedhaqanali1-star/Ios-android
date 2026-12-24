@@ -203,7 +203,12 @@ final class Widgets {
         AppWidgetProviderInfo info = manager.getAppWidgetInfo(pending);
         if (info != null && asks(info)) {
             try {
-                host.startAppWidgetConfigureActivityForResult(ui.a, pending, 0, CONFIGURE, null);
+                Bundle how = null;
+                if (android.os.Build.VERSION.SDK_INT >= 34) {
+                    // The page belongs to the widget's app; since Android 14 who opens it must say that it may be opened.
+                    how = android.app.ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle();
+                }
+                host.startAppWidgetConfigureActivityForResult(ui.a, pending, 0, CONFIGURE, how);
                 return;
             } catch (ActivityNotFoundException | SecurityException e) {
                 // It does without.

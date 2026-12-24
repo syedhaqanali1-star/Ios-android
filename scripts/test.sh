@@ -39,10 +39,10 @@ adb shell input keyevent BACK; sleep 1; tap "Search engine"; shot engines 5; tap
 tap "Search engine"; tap Remove; tap "Search engine"; tap Oklyro; shot oklyro 5; [ -n "$(at 'Search Oklyro for “best phone”')" ]; tap "Search engine"; tap DuckDuckGo
 adb logcat -d -s NewUI | grep -oE "sign of.*" | sort -u; tap Close; [ -n "$(at 'Search DuckDuckGo')" ]; crashed
 echo "== a widget of another app"; adb shell appwidget grantbind --package "$PKG" --user 0; hold() { adb shell input swipe 540 300 540 300 1500; sleep 2; tap "Home screen options"; }
-hold; tap "Add a widget"; shot widgets 2; for i in $(seq 14); do p=$(at Digital); [ -z "$p" ] || break; adb shell input swipe 540 1600 540 800 300; sleep 1; done; echo "Digital at $p"; [ -n "$p" ]; adb shell input tap $p; shot widget 7
+hold; tap "Add a widget"; shot widgets 2; for i in $(seq 14); do p=$(at "Calendar schedule"); [ -z "$p" ] || break; adb shell input swipe 540 1600 540 800 300; sleep 1; done; echo "the schedule at $p"; [ -n "$p" ]; adb shell input tap $p; shot widget 7; if ! top | grep -q HomeActivity; then echo "its own page: $(top)"; dump; grep -oE 'text="[^"]+"' build/u.xml | head; p=$(at "(Done|DONE|Add|ADD|Save|SAVE|OK|Add widget)"); [ -z "$p" ] || adb shell input tap $p; shot widget 5; fi
 adb shell dumpsys appwidget | tr -d '\r' | grep -A14 "^Widgets:" | grep -c "$PKG" ; crashed
 adb logcat -d -s NewUI | grep "a widget" || true; top
-W=$(grep -m1 -oE 'package="com.google.android.deskclock"[^>]*bounds="[^"]*"' <(dump; cat build/u.xml) | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); echo "the widget at $W"; [ -n "$W" ]
+W=$(grep -m1 -oE 'package="com.google.android.calendar"[^>]*bounds="[^"]*"' <(dump; cat build/u.xml) | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); echo "the widget at $W"; [ -n "$W" ]
 if [ -n "$W" ]; then set -- $W; adb shell input swipe $1 $2 $1 $2 1500; sleep 2; tap Resize; shot resize 1; adb shell input keyevent BACK; sleep 2; fi; home; crashed
 echo "== customize"; look() { hold; tap Customize; }
 look; shot settings 3; top | grep -q SettingsActivity; crashed
