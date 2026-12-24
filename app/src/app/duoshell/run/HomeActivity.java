@@ -7,7 +7,6 @@ import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.LauncherActivityInfo;
 import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
@@ -30,7 +29,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
-import android.os.SystemClock;
 import android.os.UserHandle;
 import android.provider.MediaStore;
 import android.provider.Settings;
@@ -57,17 +55,12 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The phone's home screen: iOS a tap away, and the phone's Android apps in pages.
+ * The phone's home screen: the phone's Android apps, in pages.
  *
- * The Home button opens iOS, and from iOS it comes here, so both are always one press away.
- * After the phone starts, the first Home opens iOS by itself. Nothing else does: a home app
- * that is started again because its process ended (a crash, or Shut down in the settings)
- * shows this screen, so a failing boot can never keep the user out of the phone.
+ * Home always comes here, from an Android app and from iOS alike. iOS opens only when it is
+ * asked for (Options), so nothing it does can keep the user out of the phone.
  */
 public final class HomeActivity extends Activity {
-    private static final String PREFS = "home", APPS_FIRST = "apps-first", BOOT = "boot-count";
-    /** iOS left this shortly before Home arrived here: the press was made in iOS. */
-    private static final long FROM_IOS_MS = 1500;
     /** The width of an app's tile, in dp. */
     private static final int ICON = 60;
 
@@ -86,14 +79,14 @@ public final class HomeActivity extends Activity {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final List<App> apps = new ArrayList<>();
-    private App ios, options;
+    private App options;
     private Typeface face;
     private LauncherApps launcher;
     private EditText search;
     private TextView makeDefault, dots;
     private LinearLayout dock, searchBar;
     private Pages pages;
-    private boolean homePressed, searching;
+    private boolean searching, inFront;
     private int loading;
 
     private final LauncherApps.Callback changes = new LauncherApps.Callback() {
@@ -114,12 +107,10 @@ public final class HomeActivity extends Activity {
         super.onCreate(saved);
         launcher = getSystemService(LauncherApps.class);
         face = plain();
-        ios = new App(getString(R.string.home_ios), tile(getDrawable(R.mipmap.ic_launcher)), null);
         options = new App(getString(R.string.home_options), tile(getDrawable(R.drawable.ic_home_options)), null);
         setContentView(build());
         launcher.registerCallback(changes, main);
         load();
-        homePressed = isHome(getIntent()) && firstSinceBoot() && !appsFirst();
     }
 
     @Override
@@ -131,18 +122,27 @@ public final class HomeActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (isHome(intent)) homePressed = !appsFirst();
+        // Home, pressed here: the first page. Coming from an app, the page it was opened from stays.
+        if (inFront) pages.turn(0);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         makeDefault.setVisibility(isDefaultHome() ? View.GONE : View.VISIBLE);
-        boolean open = homePressed && !Setup.needed(this)
-                && SystemClock.elapsedRealtime() - MainActivity.leftAt > FROM_IOS_MS;
-        homePressed = false;
         if (searching) searching(false);
-        if (open) openIos();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        inFront = true;
+    }
+
+    @Override
+    protected void onStop() {
+        inFront = false;
+        super.onStop();
     }
 
     /** There is nothing behind a home screen: back is the first page. */
@@ -155,26 +155,6 @@ public final class HomeActivity extends Activity {
     }
 
     // ---- what Home does ----
-
-    private static boolean isHome(Intent intent) {
-        return intent != null && intent.hasCategory(Intent.CATEGORY_HOME);
-    }
-
-    private SharedPreferences prefs() {
-        return getSharedPreferences(PREFS, MODE_PRIVATE);
-    }
-
-    private boolean appsFirst() {
-        return prefs().getBoolean(APPS_FIRST, false);
-    }
-
-    /** Whether this is the first time the home screen is made since the phone started. */
-    private boolean firstSinceBoot() {
-        int boot = Settings.Global.getInt(getContentResolver(), Settings.Global.BOOT_COUNT, -1);
-        if (boot < 0 || prefs().getInt(BOOT, -1) == boot) return false;
-        // Written before iOS starts, whatever happens to it.
-        return prefs().edit().putInt(BOOT, boot).commit();
-    }
 
     private boolean isDefaultHome() {
         ResolveInfo r = getPackageManager().resolveActivity(
@@ -200,9 +180,7 @@ public final class HomeActivity extends Activity {
     }
 
     private void open(App app) {
-        if (app == ios) {
-            openIos();
-        } else if (app == options) {
+        if (app == options) {
             options();
         } else {
             try {
@@ -315,14 +293,14 @@ public final class HomeActivity extends Activity {
 
     private void options() {
         String[] names = {
+            getString(R.string.home_open_ios),
             getString(R.string.settings_title),
-            getString(appsFirst() ? R.string.home_ios_first : R.string.home_apps_first),
             getString(R.string.home_wallpaper),
             getString(R.string.home_change),
         };
         Glass.menu(this, getString(R.string.home_options), names, face, (d, i) -> {
-            if (i == 0) open(new Intent(this, SettingsActivity.class));
-            else if (i == 1) prefs().edit().putBoolean(APPS_FIRST, !appsFirst()).apply();
+            if (i == 0) openIos();
+            else if (i == 1) open(new Intent(this, SettingsActivity.class));
             else if (i == 2) open(new Intent(Intent.ACTION_SET_WALLPAPER));
             else open(new Intent(Settings.ACTION_HOME_SETTINGS));
         });
@@ -497,10 +475,7 @@ public final class HomeActivity extends Activity {
         if (pages.getWidth() == 0 || pages.getHeight() == 0) return;  // its size brings it here again
         List<App> all = new ArrayList<>();
         String wanted = searching ? search.getText().toString().trim().toLowerCase(Locale.getDefault()) : "";
-        if (!searching) {
-            all.add(ios);
-            all.add(options);
-        }
+        if (!searching) all.add(options);
         for (App app : apps) if (app.key.contains(wanted)) all.add(app);
         int columns = pages.getWidth() > pages.getHeight() * 5 / 4 ? 7 : 4;
         int rows = Math.max(1, Math.min(6, pages.getHeight() / dp(ICON + 32))), each = columns * rows;

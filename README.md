@@ -1,6 +1,6 @@
 # DuoShell
 
-iOS and your Android apps on one phone, one Home press apart. DuoShell runs iOS inside an ordinary
+iOS and your Android apps on one phone. DuoShell runs iOS inside an ordinary
 Android app, without root, and can be the phone's default home screen.
 
 DuoShell is a modified version of [iDroid](https://github.com/tiann/iDroid) (beta build b0020f9) by the iDroid
@@ -20,7 +20,7 @@ authors, changed in December 2026. The iDroid project did not make, test or endo
 
 - **iOS** has its own Lock Screen, Home Screen, Control Center, notifications and Settings. Swipe inside
   the picture, not from the black strips at the top and bottom: those are Android's.
-- **Home** goes back and forth between iOS and your Android apps. After a restart, the first Home opens iOS.
+- **Home** always shows your Android apps, from an app and from iOS. **Options > Open iOS** opens iOS.
 - **Turning the screen off** locks iOS. Its Lock Screen has no passcode; Android's lock is the protection.
 - Calls, texts and notifications of Android apps stay in Android.
 - **Options** has the settings, the wallpaper, and a way back to your old home app.

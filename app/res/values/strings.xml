@@ -3,14 +3,12 @@
     <string name="app_name" translatable="false">DuoShell</string>
     <string name="about_based_on">Based on</string>
     <!-- The home screen (HomeActivity). -->
-    <string name="home_ios" translatable="false">iOS</string>
+    <string name="home_open_ios">Open iOS</string>
     <string name="home_options">Options</string>
     <string name="home_default">Make DuoShell the home screen</string>
     <string name="home_search">Search</string>
     <string name="home_cancel">Cancel</string>
     <string name="home_page">Page %1$d of %2$d</string>
-    <string name="home_ios_first">Home button opens iOS first</string>
-    <string name="home_apps_first">Home button always opens this screen</string>
     <string name="home_wallpaper">Wallpaper</string>
     <string name="home_change">Change home app</string>
     <string name="home_app_info">App info</string>

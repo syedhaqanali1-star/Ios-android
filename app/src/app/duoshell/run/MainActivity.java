@@ -23,8 +23,6 @@ import android.window.OnBackInvokedDispatcher;
  * is no side button (iOS is set not to lock: tools/fwprep/data.go).
  */
 public class MainActivity extends Activity {
-    /** When the panel was last left (elapsedRealtime), for the home screen (HomeActivity). */
-    static volatile long leftAt = Long.MIN_VALUE / 2;
     static final String ACTION_MAC_RESTARTED = "app.duoshell.run.MAC_RESTARTED";
     /** Wait before re-hiding unexpectedly visible bars so transient swipe peeks are not fought. */
     private static final long IMMERSIVE_REHIDE_DELAY_MS = 500;
@@ -1360,7 +1358,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         resumed = false;
-        leftAt = android.os.SystemClock.elapsedRealtime();
         pinAttemptedThisResume = false;
         bluetooth.focus(false);
         returnKey.cancel();
