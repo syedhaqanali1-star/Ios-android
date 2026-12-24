@@ -140,6 +140,7 @@ final class Widgets {
         all.addView(body, new LinearLayout.LayoutParams(card, card));
         TextView t = text(new TextView(a), 12, Color.WHITE);
         t.setText(name);
+        t.setGravity(Gravity.CENTER);
         t.setPadding(0, dp(6), 0, 0);
         t.setShadowLayer(dp(2), 0, dp(1), 0x80000000);
         all.addView(t);

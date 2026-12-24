@@ -426,10 +426,10 @@ public final class HomeActivity extends Activity {
             grey.setSaturation(0);
             Paint soft = new Paint();
             soft.setColorFilter(new android.graphics.ColorMatrixColorFilter(grey));
-            soft.setAlpha(170);
+            soft.setAlpha(225);
             c.saveLayer(all, soft);
             Drawable[] layers = own instanceof AdaptiveIconDrawable
-                    ? new Drawable[] {((AdaptiveIconDrawable) own).getBackground(), ((AdaptiveIconDrawable) own).getForeground()}
+                    ? new Drawable[] {((AdaptiveIconDrawable) own).getForeground()}  // the glass is its background
                     : new Drawable[] {own};
             int in = own instanceof AdaptiveIconDrawable ? -past : size / 9;
             for (Drawable layer : layers) {

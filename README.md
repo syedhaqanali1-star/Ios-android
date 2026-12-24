@@ -6,7 +6,7 @@ Android app, without root, and can be the phone's default home screen.
 DuoShell is a modified version of [iDroid](https://github.com/tiann/iDroid) (beta build b0020f9) by the iDroid
 authors, changed in December 2026. The iDroid project did not make, test or endorse it.
 
-![The app screen](https://raw.githubusercontent.com/syedhaqanali1-star/Ios-android/screens/home.png)
+![DuoShell Home](https://raw.githubusercontent.com/syedhaqanali1-star/Ios-android/screens/home-only-colour.png)
 
 ## Just the home screen
 
