@@ -55,7 +55,7 @@ if adb logcat -d | grep -A25 "FATAL EXCEPTION" | grep -A25 "$PKG"; then echo "cr
 # A monitor is plugged in, and Android asked to make it a desktop: ours opens on it, filling it.
 adb shell settings put global force_desktop_mode_on_external_displays 1
 adb shell settings put global overlay_display_devices 1920x1080/160; sleep 14
-desk() { adb shell dumpsys activity activities | tr -d '\r' | awk '/^Display #/{d=$2} /DesktopActivity/ && !s[d]++ {print d}' | tr '\n' ' '; }
+desk() { adb shell dumpsys activity activities | tr -d '\r' | awk '/^Display #/{d=$2} /\* Hist .*DesktopActivity/ && !s[d]++ {print d}' | tr '\n' ' '; }
 echo "the desktop is on display: $(desk)"; shot monitor 1
 adb shell dumpsys activity activities | grep -A14 'Display #[1-9]' | grep -E 'Display #|mode=|DesktopActivity' | head -8
 [ -n "$(desk)" ]; if desk | grep -q '#0'; then exit 1; fi
