@@ -104,6 +104,9 @@ public final class HomeActivity extends Activity {
         widgets = new Widgets(this, face);
         options = new App(getString(R.string.home_options), tile(getDrawable(R.drawable.ic_home_options)), null);
         setContentView(build());
+        // Behind the bars too; the insets keep what is on it clear of them.
+        if (android.os.Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+        if (android.os.Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false);
         launcher.registerCallback(changes, main);
         load();
     }

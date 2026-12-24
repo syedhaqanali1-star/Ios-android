@@ -151,6 +151,7 @@ final class Controls {
         t.setTextColor(Color.WHITE);
         t.setTypeface(face);
         t.setSingleLine(true);
+        t.setGravity(Gravity.CENTER);
         t.setPadding(0, dp(5), 0, 0);
         cell.addView(t);
         row.addView(cell, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));

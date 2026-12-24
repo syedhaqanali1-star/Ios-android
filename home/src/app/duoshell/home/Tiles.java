@@ -54,16 +54,20 @@ final class Tiles {
                 plain.setTint(tinted ? mix(tint, Color.WHITE, 0.25f) : Color.WHITE);
                 layer(new Canvas(mark), plain, size);
             } else {
-                if (layers != null) layer(new Canvas(mark), layers.getForeground(), size);
-                else Shape.old(new Canvas(mark), own, size);
+                boolean bare = false;
+                if (layers != null) {
+                    layer(new Canvas(mark), layers.getForeground(), size);
+                    bare = average(mark)[3] < 0.02f;  // some apps draw it all on the background
+                    if (bare) layer(new Canvas(mark), layers.getBackground(), size);
+                } else Shape.old(new Canvas(mark), own, size);
                 if (clear) {
                     ColorMatrix grey = new ColorMatrix();
                     grey.setSaturation(0);
                     how.setColorFilter(new ColorMatrixColorFilter(grey));
-                    how.setAlpha(layers == null ? 180 : 225);
+                    how.setAlpha(layers == null || bare ? 180 : 225);
                 } else if (tinted) {
                     how.setColorFilter(lit(mix(tint, Color.WHITE, 0.25f)));
-                } else if (layers != null) {
+                } else if (layers != null && !bare) {
                     how.setColorFilter(onDark(mark, layers.getBackground(), size));
                 } else {
                     how.setColorFilter(new ColorMatrixColorFilter(new float[] {
