@@ -1420,6 +1420,7 @@ public class MainActivity extends Activity {
     protected void onStart() {
         super.onStart();
         started = true;
+        if (phone) IosRest.cancel();
         startGeneration++;
         volumeHandler.removeCallbacks(stopLinkWhenLockSettles);  // back: the link stays
         linkRetiring = false;
@@ -1820,16 +1821,15 @@ public class MainActivity extends Activity {
     protected void onStop() {
         if (timerWake != null) { timerWake.stop(); timerWake = null; }
         started = false;
+        if (phone && !isChangingConfigurations()) IosRest.later(this);
         lockEntryPending = true;  // coming back from here is an entry
         if (panel != null) {
             // Leaving for another app locks iOS, where its Lock Screen is asked for.
             // Picture-in-picture is still in front of the user, so it is not leaving,
             // and neither is recreation (rotation, theme): the replacement activity
             // is the same visit, and a lock press here would land under it.
-            // In DuoShell only the phone's screen going off locks iOS: the Home button goes
-            // back and forth between iOS and the Android apps, which is no reason to lock.
-            if (lockScreen() && !isInPictureInPictureMode() && !isChangingConfigurations()
-                    && powerManager != null && !powerManager.isInteractive())
+            // It also puts iOS's display to sleep, so that iOS stops drawing unseen.
+            if (lockScreen() && !isInPictureInPictureMode() && !isChangingConfigurations())
                 panel.lockGuest();
         }
         unregisterLockReceiver();

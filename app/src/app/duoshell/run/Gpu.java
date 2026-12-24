@@ -849,8 +849,6 @@ final class Gpu {
         HZ30(R.string.settings_refresh_30, R.string.settings_refresh_30_detail, 30);
 
         private static final String PREF = "refresh_mode";
-        /** The earlier "Limit to 60 Hz" switch: still read, so that a person who set it keeps it. */
-        private static final String LEGACY_CAP_60 = "cap-60hz";
         final int label;
         final int detail;
         /** The limit in Hz; 0 for none. */
@@ -864,7 +862,7 @@ final class Gpu {
 
         static RefreshMode current(Context c) {
             String saved = WatchSettings.string(c, PREF, null);
-            if (saved == null) return WatchSettings.flag(c, LEGACY_CAP_60, false) ? HZ60 : AUTO;
+            if (saved == null) return HZ60;  // DuoShell: cooler, unless Auto is chosen
             try { return valueOf(saved); }
             catch (IllegalArgumentException e) { return AUTO; }
         }

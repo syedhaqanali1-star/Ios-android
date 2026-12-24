@@ -4,6 +4,11 @@
     <string name="about_based_on">Based on</string>
     <!-- The home screen (HomeActivity). -->
     <string name="home_open_ios">Open iOS</string>
+    <string name="home_stop_ios">Shut down iOS</string>
+    <string name="home_keep_ios">Keep iOS running</string>
+    <string name="home_rest_ios">Shut iOS down after 3 min</string>
+    <string name="home_stopped">iOS is off</string>
+    <string name="home_busy">iOS is installing something. Try again soon.</string>
     <string name="home_options">Options</string>
     <string name="home_default">Make DuoShell the home screen</string>
     <string name="home_search">Search</string>

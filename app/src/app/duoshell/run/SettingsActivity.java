@@ -1814,7 +1814,7 @@ public final class SettingsActivity extends Activity {
         if (current == Device.PHONE) {
             android.content.SharedPreferences prefs = getSharedPreferences("panel", MODE_PRIVATE);
             ui.switchRow(g, getString(R.string.stop_on_remove), getString(R.string.stop_on_remove_detail),
-                    prefs.getBoolean(BackgroundService.STOP_ON_REMOVE, false),
+                    prefs.getBoolean(BackgroundService.STOP_ON_REMOVE, true),
                     (button, checked) -> prefs.edit().putBoolean(BackgroundService.STOP_ON_REMOVE, checked).apply());
         }
         if (current == Device.PAD) {

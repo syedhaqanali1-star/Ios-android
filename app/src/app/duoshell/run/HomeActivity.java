@@ -116,6 +116,7 @@ public final class HomeActivity extends Activity {
     @Override
     protected void onDestroy() {
         launcher.unregisterCallback(changes);
+        main.removeCallbacks(read);
         super.onDestroy();
     }
 
@@ -162,6 +163,11 @@ public final class HomeActivity extends Activity {
         return r != null && r.activityInfo != null && getPackageName().equals(r.activityInfo.packageName);
     }
 
+    private void stopIos() {
+        IosRest.now(this, stopped -> Toast.makeText(getApplicationContext(),
+                stopped ? R.string.home_stopped : R.string.home_busy, Toast.LENGTH_SHORT).show());
+    }
+
     private void openIos() {
         // As the app's own icon would: its task comes to the front if it is there.
         open(getPackageManager().getLaunchIntentForPackage(getPackageName()));
@@ -199,6 +205,14 @@ public final class HomeActivity extends Activity {
 
     /** Reads the apps and their icons away from the main thread. */
     private void load() {
+        // Updates of apps come in bursts: read once, when they are over.
+        main.removeCallbacks(read);
+        main.postDelayed(read, apps.isEmpty() ? 0 : 1500);
+    }
+
+    private final Runnable read = this::read;
+
+    private void read() {
         final int turn = ++loading;
         new Thread(() -> {
             List<App> found = new ArrayList<>();
@@ -294,14 +308,19 @@ public final class HomeActivity extends Activity {
     private void options() {
         String[] names = {
             getString(R.string.home_open_ios),
+            getString(R.string.home_stop_ios),
+            getString(IosRest.keeps(this) ? R.string.home_rest_ios : R.string.home_keep_ios),
             getString(R.string.settings_title),
             getString(R.string.home_wallpaper),
             getString(R.string.home_change),
         };
         Glass.menu(this, getString(R.string.home_options), names, face, (d, i) -> {
             if (i == 0) openIos();
-            else if (i == 1) open(new Intent(this, SettingsActivity.class));
-            else if (i == 2) open(new Intent(Intent.ACTION_SET_WALLPAPER));
+            else if (i == 1) stopIos();
+            else if (i == 2) getSharedPreferences("panel", MODE_PRIVATE).edit()
+                    .putBoolean(IosRest.KEEP_RUNNING, !IosRest.keeps(this)).apply();
+            else if (i == 3) open(new Intent(this, SettingsActivity.class));
+            else if (i == 4) open(new Intent(Intent.ACTION_SET_WALLPAPER));
             else open(new Intent(Settings.ACTION_HOME_SETTINGS));
         });
     }
