@@ -7,7 +7,7 @@ top() { adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|
 shot() { sleep "${2:-4}"; adb exec-out screencap -p > "$OUT/$1.png"; }
 adb install -r build/home/duoshell-home.apk
 adb logcat -c
-adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null; sleep 5
+adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$PKG/.HomeActivity"; sleep 5
 echo "icon opens: $(top)"; top | grep -q "$PKG/.HomeActivity"
 for i in 1 2 3 4 5 6; do adb shell cmd package set-home-activity "$PKG/.HomeActivity" && break; [ $i -lt 6 ]; sleep 5; done
 adb shell input keyevent HOME; shot home-only 6; top | grep -q "$PKG/.HomeActivity"
@@ -37,6 +37,17 @@ adb shell am start -a android.settings.SETTINGS; sleep 4; if top | grep -q "$PKG
 adb shell input keyevent HOME; sleep 3
 echo "Home from an app: $(top)"; top | grep -q "$PKG/.HomeActivity"
 adb shell input keyevent BACK; sleep 2; top | grep -q "$PKG/.HomeActivity"
+if adb logcat -d | grep -A25 "FATAL EXCEPTION" | grep -A25 "$PKG"; then echo "crashed"; exit 1; fi
+# The desktop, at DeX's size.
+adb shell wm size 1080x1920; adb shell wm density 160; adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 1; sleep 6
+adb shell am start -n "$PKG/.DesktopActivity"; shot desktop 7; top | grep -q "$PKG/.DesktopActivity"
+tap "All apps"; shot desktop-apps 3
+adb shell input text ca; shot desktop-search 3; adb shell input keyevent ENTER; sleep 4
+echo "Enter opens: $(top)"; if top | grep -q "$PKG"; then exit 1; fi
+adb shell am start -n "$PKG/.DesktopActivity"; sleep 3; tap "DuoShell Desktop"; shot desktop-menu 3; adb shell input keyevent BACK; sleep 1
+adb shell settings put system user_rotation 0; adb shell wm size reset; adb shell wm density reset; sleep 6
+adb shell input keyevent HOME; sleep 4; top | grep -q "$PKG/.HomeActivity"
 if adb logcat -d | grep -A25 "FATAL EXCEPTION" | grep -A25 "$PKG"; then echo "crashed"; exit 1; fi
 # The lock screen: over a real PIN lock, which it must not open by itself.
 adb shell locksettings set-pin 1234

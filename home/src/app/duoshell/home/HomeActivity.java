@@ -8,13 +8,11 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.LauncherActivityInfo;
 import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ShortcutInfo;
 import android.content.res.Configuration;
-import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -27,7 +25,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
 import android.os.UserHandle;
-import android.provider.MediaStore;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextUtils;
@@ -214,20 +211,7 @@ public final class HomeActivity extends Activity {
     private void read() {
         final int turn = ++loading;
         new Thread(() -> {
-            List<App> found = new ArrayList<>();
-            try {
-                for (LauncherActivityInfo info : launcher.getActivityList(null, Process.myUserHandle())) {
-                    if (getPackageName().equals(info.getComponentName().getPackageName())) continue;
-                    App app = new App(String.valueOf(info.getLabel()), tile(info), info.getComponentName());
-                    app.installed = info.getFirstInstallTime();
-                    app.group = App.group(info.getApplicationInfo(), app.name);
-                    found.add(app);
-                }
-            } catch (SecurityException | IllegalStateException e) {
-                android.util.Log.w("DuoShell", "apps unavailable", e);
-            }
-            java.text.Collator order = java.text.Collator.getInstance();
-            found.sort((a, b) -> order.compare(a.name, b.name));
+            List<App> found = Apps.read(this, dp(ICON), style, tint);
             main.post(() -> {
                 if (turn != loading || isDestroyed()) return;
                 apps.clear();
@@ -241,23 +225,8 @@ public final class HomeActivity extends Activity {
     /** Phone, messages, browser and camera: whichever apps the user has for them. */
     private void fillDock() {
         dock.removeAllViews();
-        Intent[] kinds = {
-            new Intent(Intent.ACTION_DIAL),
-            new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")),
-            new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).addCategory(Intent.CATEGORY_BROWSABLE),
-            new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),
-        };
-        List<App> used = new ArrayList<>();
-        for (Intent kind : kinds) {
-            ResolveInfo r = getPackageManager().resolveActivity(kind, PackageManager.MATCH_DEFAULT_ONLY);
-            if (r == null || r.activityInfo == null) continue;
-            App app = null;
-            for (App a : apps) {
-                if (!a.component.getPackageName().equals(r.activityInfo.packageName) || used.contains(a)) continue;
-                if (app == null || a.component.getClassName().equals(r.activityInfo.name)) app = a;
-            }
-            if (app == null) continue;
-            used.add(app);
+        List<App> used = Apps.basics(this, apps);
+        for (App app : used) {
             final App target = app;
             ImageView icon = new ImageView(this);
             icon.setImageDrawable(app.icon);
@@ -324,23 +293,6 @@ public final class HomeActivity extends Activity {
             }
         }
         return Typeface.SANS_SERIF;
-    }
-
-    /**
-     * An app's own icon on a rounded tile, all of one shape. Read from the app's resources, not
-     * through the launcher service, which on some phones answers with the theme's icons.
-     */
-    private Drawable tile(LauncherActivityInfo info) {
-        Drawable own = null;
-        try {
-            PackageManager pm = getPackageManager();
-            int id = pm.getActivityInfo(info.getComponentName(), 0).getIconResource();
-            Resources res = pm.getResourcesForApplication(info.getApplicationInfo());
-            if (id != 0) own = res.getDrawableForDensity(id, DisplayMetrics.DENSITY_XXXHIGH, null);
-        } catch (PackageManager.NameNotFoundException | Resources.NotFoundException e) {
-            // The service's icon will do.
-        }
-        return tile(own != null ? own : info.getIcon(0));
     }
 
     private Drawable tile(Drawable own) {

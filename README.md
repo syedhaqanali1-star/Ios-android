@@ -16,6 +16,8 @@ It has a lock screen as well, which lies over the phone's own: a swipe up asks A
 the finger as ever. Notifications show on it once they are allowed in Options > Lock screen.
 After the last page is the App Library. Swipe down for the search, down on the right for the controls. The DuoShell
 tile has the settings: icon styles (color, dark, clear, tinted), wallpapers or a photo, cards, the lock screen.
+**DuoShell Desktop**, a second icon, is for Samsung DeX and other big screens: a bar on top, a dock that rises under
+the pointer, all apps with a search. It fills the screen as an app; DeX lets no app replace its own desktop.
 Its source is in `home/`; `scripts/build-home.sh` builds it.
 
 ## Install DuoShell with iOS

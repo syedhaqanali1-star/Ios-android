@@ -76,4 +76,13 @@
     <string name="ctl_plane">Airplane</string>
     <string name="ctl_timer">Timer</string>
     <string name="ctl_volume">Volume</string>
+    <string name="desk_title">DuoShell Desktop</string>
+    <string name="desk_apps">All apps</string>
+    <string name="desk_look">Customize</string>
+    <string name="desk_phone">Phone settings</string>
+    <string name="desk_files">Files</string>
+    <string name="desk_leave">Leave the desktop</string>
+    <string name="desk_dock">Keep in the dock</string>
+    <string name="desk_undock">Remove from the dock</string>
+    <string name="desk_controls">Controls</string>
 </resources>

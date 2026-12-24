@@ -59,6 +59,32 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- For Samsung DeX: windows that fill its screen, and no restart on the way there. -->
+        <meta-data android:name="com.samsung.android.dex.launchwidth" android:value="0" />
+        <meta-data android:name="com.samsung.android.dex.launchheight" android:value="0" />
+        <meta-data android:name="com.samsung.android.keepalive.density" android:value="true" />
+        <!-- The desktop for a big screen. Where Android asks for a second screen's home, it offers itself. -->
+        <activity
+            android:name=".DesktopActivity"
+            android:exported="true"
+            android:theme="@style/Lock"
+            android:icon="@drawable/ic_desk_apps"
+            android:label="@string/desk_title"
+            android:resizeableActivity="true"
+            android:enableOnBackInvokedCallback="false"
+            android:taskAffinity="app.duoshell.home.desktop"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="stateHidden|adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.SECONDARY_HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".SettingsActivity"
             android:exported="false"
