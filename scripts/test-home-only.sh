@@ -39,6 +39,7 @@ echo "Home from an app: $(top)"; top | grep -q "$PKG/.HomeActivity"
 adb shell input keyevent BACK; sleep 2; top | grep -q "$PKG/.HomeActivity"
 if adb logcat -d | grep -A25 "FATAL EXCEPTION" | grep -A25 "$PKG"; then echo "crashed"; exit 1; fi
 # The desktop, at DeX's size.
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell wm size 1080x1920; adb shell wm density 160; adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 1; sleep 6
 adb shell am start -n "$PKG/.DesktopActivity"; shot desktop 7; top | grep -q "$PKG/.DesktopActivity"

@@ -58,6 +58,7 @@ jobs:
           scripts/test-home.sh
       # The latest pictures of the app, on a branch of their own.
       - name: Keep the screenshots
+        if: always()
         run: |
           mkdir shots && cp build/screens/*.png shots/ && cd shots
           git init -q -b screens && git add . 
