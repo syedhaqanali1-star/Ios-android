@@ -31,8 +31,8 @@ import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * The weather of the one town the user typed in, from Open-Meteo (open-meteo.com, CC BY 4.0). It is
- * the only thing this app asks the Internet for: nothing is sent but the town, and not before there is one.
+ * The weather of the one town the user typed in, from Open-Meteo (open-meteo.com, CC BY 4.0). Nothing
+ * is sent but the town, and not before there is one.
  */
 final class Weather {
     private static final long HOUR = 3600000L;
@@ -104,14 +104,20 @@ final class Weather {
     }
 
     private static String get(String url) throws IOException {
+        return new String(bytes(url), "UTF-8");
+    }
+
+    /** What an address answers. */
+    static byte[] bytes(String url) throws IOException {
         HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
+        h.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) NewUIHome");
         h.setConnectTimeout(8000);
         h.setReadTimeout(8000);
         try (InputStream in = h.getInputStream()) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] b = new byte[8192];
             for (int n; (n = in.read(b)) > 0 && out.size() < 1 << 20;) out.write(b, 0, n);
-            return out.toString("UTF-8");
+            return out.toByteArray();
         } finally {
             h.disconnect();
         }

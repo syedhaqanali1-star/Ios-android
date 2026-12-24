@@ -86,7 +86,7 @@
     <string name="allow_people">Contacts in search</string>
     <string name="allow_top">Appear on top</string>
     <string name="allow_top_how">Lets the lock screen and desktop always open</string>
-    <string name="dex_auto">Open the desktop with DeX</string>
+    <string name="dex_auto">Open the desktop with DeX or a monitor</string>
     <string name="home_app">Home app</string>
     <string name="on">On</string>
     <string name="off">Off</string>
@@ -174,4 +174,10 @@
     <string name="copy_done">Your home screen was copied</string>
     <string name="copy_back">Your earlier arrangement is back</string>
     <string name="home_options">Home screen options</string>
+    <string name="engine">Search engine</string>
+    <string name="search_with">Search %1$s</string>
+    <string name="search_engine">Search %1$s for \u201C%2$s\u201D</string>
+    <string name="recent">Recent searches</string>
+    <string name="recent_clear">Clear recent searches</string>
+    <string name="open_desktop">Open my desktop on the big screen</string>
 </resources>

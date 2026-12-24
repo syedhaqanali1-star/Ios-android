@@ -4,7 +4,6 @@ package app.newui.home;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
-import android.app.SearchManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -40,6 +39,7 @@ final class Search extends FrameLayout {
         void hold(App app, View icon);
         void close();
         List<App> apps();
+        void engine();  // another one was chosen
     }
 
     private static final int PEOPLE = 4;
@@ -48,7 +48,10 @@ final class Search extends FrameLayout {
     private final EditText field;
     private final LinearLayout results;
     private final Map<String, Intent> settings = new LinkedHashMap<>();
+    private final ImageView sign;
     private Runnable first;
+    private boolean web;  // the Internet, not the phone
+    private int asked;
 
     Search(Ui ui, Host host) {
         super(ui.a);
@@ -67,7 +70,9 @@ final class Search extends FrameLayout {
         LinearLayout bar = ui.row();
         bar.setPadding(ui.dp(18), 0, ui.dp(10), 0);
         ui.clear(bar, 28);
-        bar.addView(ui.icon(R.drawable.ic_search, ui.t.accent, 0), Ui.at(ui.dp(19), ui.dp(19)));
+        sign = new ImageView(ui.a);
+        sign.setOnClickListener(v -> { if (web) pick(ui, this::chosen); });
+        bar.addView(sign, Ui.at(ui.dp(24), ui.dp(24)));
         field = ui.style(new EditText(ui.a), "", 18, ui.t.ink);
         field.setHint(R.string.search_all);
         field.setHintTextColor(ui.t.faint);
@@ -107,12 +112,67 @@ final class Search extends FrameLayout {
         });
     }
 
-    void start(String text) {
+    /** On the phone, or on the Internet. */
+    void start(String text, boolean web) {
+        this.web = web;
+        dress();
         field.setText(text);
         field.setSelection(field.length());
         field.requestFocus();
         fill();
         ui.a.getSystemService(InputMethodManager.class).showSoftInput(field, 0);
+    }
+
+    private void dress() {
+        sign.setTag(null);
+        if (web) {
+            Engines.sign(ui.a, Engines.now(ui.a), sign);
+            field.setHint(ui.a.getString(R.string.search_with, Engines.now(ui.a).name));
+            sign.setContentDescription(ui.a.getString(R.string.engine));
+        } else {
+            android.graphics.drawable.Drawable glass = ui.a.getDrawable(R.drawable.ic_search).mutate();
+            glass.setTint(ui.t.accent);
+            sign.setImageDrawable(glass);
+            sign.setContentDescription(null);
+            field.setHint(R.string.search_all);
+        }
+    }
+
+    private void chosen() {
+        dress();
+        host.engine();
+        fill();
+    }
+
+    /** All engines with their signs, for one to be chosen. */
+    static void pick(Ui ui, Runnable then) {
+        LinearLayout list = ui.column();
+        list.setPadding(0, ui.dp(12), 0, ui.dp(12));
+        android.app.Dialog[] d = new android.app.Dialog[1];
+        TextView head = ui.text(ui.a.getString(R.string.engine), 20, ui.t.ink);
+        head.setTypeface(ui.bold);
+        head.setPadding(ui.dp(24), ui.dp(12), ui.dp(24), ui.dp(10));
+        list.addView(head);
+        for (Engines.Engine e : Engines.ALL) {
+            LinearLayout row = ui.row();
+            row.setBackground(ui.ripple());
+            row.setPadding(ui.dp(24), 0, ui.dp(24), 0);
+            ImageView v = new ImageView(ui.a);
+            Engines.sign(ui.a, e, v);
+            row.addView(v, Ui.at(ui.dp(30), ui.dp(30), 0, 0, ui.dp(18), 0));
+            boolean on = e == Engines.now(ui.a);
+            TextView name = ui.text(e.name, 17, on ? ui.t.accent : ui.t.ink);
+            if (on) name.setTypeface(ui.bold);
+            row.addView(name, new LinearLayout.LayoutParams(0, Ui.WRAP, 1));
+            if (on) row.addView(ui.text("\u2713", 18, ui.t.accent));
+            row.setOnClickListener(x -> {
+                Prefs.of(ui.a).edit().putString(Prefs.ENGINE, e.key).apply();
+                d[0].dismiss();
+                then.run();
+            });
+            list.addView(row, Ui.at(Ui.FULL, ui.dp(54)));
+        }
+        d[0] = ui.sheet(list, ui.dp(360), Gravity.BOTTOM);
     }
 
     void stop() {
@@ -133,9 +193,68 @@ final class Search extends FrameLayout {
         return a;
     }
 
+    private void net() {
+        String typed = field.getText().toString().trim();
+        int turn = ++asked;
+        engines();
+        if (typed.isEmpty()) {
+            List<String> old = Engines.recent(ui.a);
+            if (old.isEmpty()) return;
+            LinearLayout card = card(R.string.recent);
+            for (String s : old) line(card, R.drawable.ic_recent, s, () -> Engines.go(ui, s));
+            line(card, R.drawable.ic_info, ui.a.getString(R.string.recent_clear), () -> {
+                Engines.forget(ui.a);
+                fill();
+            });
+            return;
+        }
+        first = () -> Engines.go(ui, typed);
+        LinearLayout card = card(R.string.web);
+        line(card, R.drawable.ic_search, ui.a.getString(R.string.search_engine, Engines.now(ui.a).name, typed), first);
+        field.postDelayed(() -> {
+            if (turn != asked || !web) return;
+            Engines.suggest(ui.a, typed, all -> {
+                if (turn != asked || !web) return;
+                for (String s : all) line(card, R.drawable.ic_search, s, () -> Engines.go(ui, s));
+            });
+        }, 180);
+    }
+
+    /** The engines side by side, the chosen one lit. */
+    private void engines() {
+        android.widget.HorizontalScrollView scroll = new android.widget.HorizontalScrollView(ui.a);
+        scroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = ui.row();
+        for (Engines.Engine e : Engines.ALL) {
+            boolean on = e == Engines.now(ui.a);
+            LinearLayout chip = ui.row();
+            chip.setPadding(ui.dp(12), 0, ui.dp(16), 0);
+            if (on) ui.lit(chip, 21);
+            else ui.clear(chip, 21);
+            ui.press(chip);
+            ImageView v = new ImageView(ui.a);
+            Engines.sign(ui.a, e, v);
+            chip.addView(v, Ui.at(ui.dp(22), ui.dp(22), 0, 0, ui.dp(9), 0));
+            TextView name = ui.text(e.name, 14, on ? ui.t.light ? 0xFFFFFFFF : 0xFF10131A : ui.t.ink);
+            if (on) name.setTypeface(ui.bold);
+            chip.addView(name);
+            chip.setOnClickListener(x -> {
+                Prefs.of(ui.a).edit().putString(Prefs.ENGINE, e.key).apply();
+                chosen();
+            });
+            row.addView(chip, Ui.at(Ui.WRAP, ui.dp(42), 0, 0, ui.dp(8), 0));
+        }
+        scroll.addView(row);
+        results.addView(scroll, Ui.at(Ui.FULL, Ui.WRAP, 0, ui.dp(4), 0, ui.dp(8)));
+    }
+
     private void fill() {
         results.removeAllViews();
         first = null;
+        if (web) {
+            net();
+            return;
+        }
         String typed = field.getText().toString().trim(), wanted = typed.toLowerCase(Locale.getDefault());
         List<App> apps = new ArrayList<>(host.apps());
         if (wanted.isEmpty()) {
@@ -171,9 +290,9 @@ final class Search extends FrameLayout {
             line(card, R.drawable.ic_info, name.startsWith("About") || name.startsWith("Date") || name.startsWith("Air") ? name : name.split(" ")[0], () -> ui.go(s.getValue()));
         }
         card = card(R.string.web);
-        Runnable web = () -> ui.go(new Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, typed));
-        line(card, R.drawable.ic_search, ui.a.getString(R.string.search_web, typed), web);
-        if (first == null) first = web;
+        Runnable go = () -> Engines.go(ui, typed);
+        line(card, R.drawable.ic_search, ui.a.getString(R.string.search_engine, Engines.now(ui.a).name, typed), go);
+        if (first == null) first = go;
     }
 
     private LinearLayout card(int title) {

@@ -38,11 +38,12 @@ final class Top {
     static final int[][] SIZES = {{4, 1}, {4, 2}, {4, 1}, {2, 1}, {2, 1}, {4, 1}, {4, 3}};
 
     private final Ui ui;
-    private final Runnable search;
+    private final Runnable search, engine;
     private final List<View> made = new ArrayList<>();
 
-    Top(Ui ui, Runnable search) {
+    Top(Ui ui, Runnable search, Runnable engine) {
         this.ui = ui;
+        this.engine = engine;
         this.search = search;
     }
 
@@ -116,13 +117,20 @@ final class Top {
 
     private View bar() {
         LinearLayout find = ui.row();
-        find.setPadding(ui.dp(20), 0, ui.dp(8), 0);
+        find.setPadding(ui.dp(12), 0, ui.dp(8), 0);
         ui.pane(find, 27);
         ui.press(find);
-        find.setContentDescription(ui.a.getString(R.string.search_hint));
-        find.addView(ui.icon(R.drawable.ic_search, ui.t.accent, 0), Ui.at(ui.dp(20), ui.dp(20)));
-        TextView hint = ui.text(ui.a.getString(R.string.search_dots), 17, ui.t.faint);
-        hint.setPadding(ui.dp(14), 0, 0, 0);
+        Engines.Engine e = Engines.now(ui.a);
+        String with = ui.a.getString(R.string.search_with, e.name);
+        find.setContentDescription(with);
+        ImageView sign = new ImageView(ui.a);
+        Engines.sign(ui.a, e, sign);
+        sign.setContentDescription(ui.a.getString(R.string.engine));
+        sign.setOnClickListener(v -> Search.pick(ui, engine));
+        sign.setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6));
+        find.addView(sign, Ui.at(ui.dp(38), ui.dp(38)));
+        TextView hint = ui.text(with, 17, ui.t.faint);
+        hint.setPadding(ui.dp(8), 0, 0, 0);
         find.addView(hint, new LinearLayout.LayoutParams(0, Ui.WRAP, 1));
         ImageView mic = ui.icon(R.drawable.ic_mic, ui.t.ink, 11);
         mic.setContentDescription(ui.a.getString(R.string.speak));

@@ -53,6 +53,7 @@ public final class DesktopActivity extends Activity {
     /** The one there is, and the screen it was opened on, for Dex to close it with that screen. */
     static DesktopActivity open;
     int shownOn;
+    boolean shows, used;  // it is seen; the user has opened something from it
     private boolean askedFull, panelOpen;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -108,6 +109,7 @@ public final class DesktopActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        shows = true;
         registerReceiver(minute, new IntentFilter(Intent.ACTION_TIME_TICK));
         if (!look.equals(Prefs.look(this))) recreate();
         state();
@@ -115,6 +117,7 @@ public final class DesktopActivity extends Activity {
 
     @Override
     protected void onStop() {
+        shows = false;
         unregisterReceiver(minute);
         super.onStop();
     }
@@ -211,6 +214,7 @@ public final class DesktopActivity extends Activity {
     }
 
     private void open(App app) {
+        used = true;
         panel(false);
         Prefs.used(this, app);
         try {
@@ -233,6 +237,9 @@ public final class DesktopActivity extends Activity {
         FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(ui.dp(520), ui.dp(260), Gravity.CENTER_HORIZONTAL | Gravity.TOP);
         at.topMargin = ui.dp(70);
         root.addView(horizon, at);
+        at = new FrameLayout.LayoutParams(ui.dp(560), ui.dp(56), Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+        at.topMargin = ui.dp(330);
+        root.addView(web(), at);
 
         panel = ui.column();
         panel.setPadding(ui.dp(22), ui.dp(20), ui.dp(22), ui.dp(14));
@@ -255,7 +262,9 @@ public final class DesktopActivity extends Activity {
             @Override public void afterTextChanged(Editable s) { grid(); }
         });
         field.setOnEditorActionListener((v, id, e) -> {
-            if (first != null && field.length() > 0 && (e == null || e.getAction() == KeyEvent.ACTION_DOWN)) open(first);
+            if (field.length() == 0 || e != null && e.getAction() != KeyEvent.ACTION_DOWN) return true;
+            if (first != null) open(first);
+            else net(field.getText().toString());
             return true;
         });
         bar.addView(field, new LinearLayout.LayoutParams(0, Ui.FULL, 1));
@@ -354,6 +363,48 @@ public final class DesktopActivity extends Activity {
         });
     }
 
+    private void net(String typed) {
+        used = true;
+        panel(false);
+        Engines.go(ui, typed);
+    }
+
+    /** Under the clock, the Internet's search with the engine chosen. */
+    private View web() {
+        LinearLayout bar = ui.row();
+        bar.setPadding(ui.dp(12), 0, ui.dp(18), 0);
+        ui.glass(bar, 28);
+        ImageView sign = new ImageView(this);
+        EditText typed = ui.style(new EditText(this), "", 17, ui.t.ink);
+        Runnable dress = () -> {
+            Engines.sign(this, Engines.now(this), sign);
+            typed.setHint(getString(R.string.search_with, Engines.now(this).name));
+        };
+        dress.run();
+        sign.setContentDescription(getString(R.string.engine));
+        sign.setPadding(ui.dp(7), ui.dp(7), ui.dp(7), ui.dp(7));
+        sign.setOnClickListener(v -> Search.pick(ui, () -> {
+            look = Prefs.look(this);
+            dress.run();
+        }));
+        bar.addView(sign, Ui.at(ui.dp(40), ui.dp(40), 0, 0, ui.dp(6), 0));
+        typed.setHintTextColor(ui.t.faint);
+        typed.setBackground(null);
+        typed.setPadding(0, 0, 0, 0);
+        typed.setInputType(InputType.TYPE_CLASS_TEXT);
+        typed.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        typed.setOnEditorActionListener((v, id, e) -> {
+            if (typed.length() == 0 || e != null && e.getAction() != KeyEvent.ACTION_DOWN) return true;
+            String s = typed.getText().toString();
+            typed.setText("");
+            root.requestFocus();
+            net(s);
+            return true;
+        });
+        bar.addView(typed, new LinearLayout.LayoutParams(0, Ui.FULL, 1));
+        return bar;
+    }
+
     private void grid() {
         grid.removeAllViews();
         first = null;
@@ -365,6 +416,18 @@ public final class DesktopActivity extends Activity {
             v.setTypeface(ui.medium);
             v.setPadding(ui.dp(16), ui.dp(14), 0, ui.dp(14));
             grid.addView(v);
+        }
+        if (!wanted.isEmpty()) {
+            String typed = field.getText().toString().trim();
+            LinearLayout line = ui.row();
+            line.setPadding(ui.dp(16), 0, ui.dp(16), 0);
+            line.setBackground(ui.ripple());
+            ImageView sign = new ImageView(this);
+            Engines.sign(this, Engines.now(this), sign);
+            line.addView(sign, Ui.at(ui.dp(22), ui.dp(22), 0, 0, ui.dp(14), 0));
+            line.addView(ui.text(getString(R.string.search_engine, Engines.now(this).name, typed), 15, ui.t.ink));
+            line.setOnClickListener(v -> net(typed));
+            grid.addView(line, Ui.at(Ui.FULL, ui.dp(48)));
         }
         if (found.isEmpty()) return;
         first = found.get(0);
@@ -440,7 +503,10 @@ public final class DesktopActivity extends Activity {
             else if (i == 1) ui.go(new Intent(this, SettingsActivity.class));
             else if (i == 2) ui.go(new Intent(Settings.ACTION_SETTINGS));
             else if (i == 3) fill();
-            else moveTaskToBack(true);
+            else {
+                Dex.leave(shownOn);
+                moveTaskToBack(true);
+            }
         });
     }
 }

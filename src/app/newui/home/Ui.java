@@ -299,7 +299,9 @@ final class Ui {
         ScrollView scroll = new ScrollView(a);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.addView(content);
-        glass(scroll, 30);
+        // Where Android puts what is behind out of focus, the sheet is clear and shows it.
+        if (blurs()) clear(scroll, 30);
+        else glass(scroll, 30);
         d.setContentView(scroll);
         d.setCanceledOnTouchOutside(true);
         Window w = d.getWindow();
@@ -313,7 +315,7 @@ final class Ui {
             if (gravity == Gravity.BOTTOM) at.y = dp(14);
             if (blurs()) {
                 at.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
-                at.setBlurBehindRadius(dp(18));
+                at.setBlurBehindRadius(dp(24));
             }
             w.setAttributes(at);
         }

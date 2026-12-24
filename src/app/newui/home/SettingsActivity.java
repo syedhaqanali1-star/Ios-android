@@ -101,8 +101,11 @@ public final class SettingsActivity extends Activity {
         head.addView(back, Ui.at(ui.dp(44), ui.dp(44), 0, 0, ui.dp(14), 0));
         TextView title = ui.text(getString(R.string.customize), 28, ui.t.ink);
         title.setTypeface(ui.bold);
-        head.addView(title);
         all.addView(head);
+        // The name large and alone, as far down as a thumb would like it.
+        title.setTextSize(34);
+        title.setGravity(Gravity.CENTER);
+        all.addView(title, Ui.at(Ui.FULL, Ui.WRAP, 0, ui.dp(14), 0, ui.dp(26)));
 
         LinearLayout g = group(all, R.string.glass);
         choices(g, Prefs.THEME, new String[] {Prefs.CRYSTAL, Prefs.SMOKE, Prefs.FROST, Prefs.AURORA, Prefs.AUTO}, new int[] {R.string.crystal, R.string.smoke, R.string.frost, R.string.aurora, R.string.auto});
@@ -141,6 +144,7 @@ public final class SettingsActivity extends Activity {
                 fill();
             });
         }
+        row(g, R.drawable.ic_search, R.string.engine, Engines.now(this).name, v -> Search.pick(ui, this::fill));
         boolean notes = "notes".equals(Prefs.text(this, Prefs.PULL));
         row(g, R.drawable.ic_search, R.string.swipe_down, getString(notes ? R.string.pull_notes : R.string.pull_search), v -> put(Prefs.PULL, notes ? "search" : "notes"));
         row(g, R.drawable.ic_apps, R.string.arrange, "", v -> ui.menu(getString(R.string.arrange_sure), new CharSequence[] {getString(R.string.arrange_yes), getString(R.string.cancel)}, i -> {
@@ -166,6 +170,8 @@ public final class SettingsActivity extends Activity {
 
         g = group(all, R.string.app_name);
         flip(g, R.drawable.ic_apps, R.string.dex_auto, Prefs.DEX);
+        android.view.Display big = Dex.screen(this);
+        if (big != null) row(g, R.drawable.ic_apps, R.string.open_desktop, "", v -> Dex.begin(this, big.getDisplayId()));
         row(g, R.drawable.ic_home, R.string.home_app, onOff(Prefs.isDefaultHome(this)), v -> go(new Intent(Settings.ACTION_HOME_SETTINGS)));
         int y = scroll.getScrollY();
         scroll.removeAllViews();
@@ -204,9 +210,15 @@ public final class SettingsActivity extends Activity {
     private void row(LinearLayout g, int icon, int name, String value, View.OnClickListener click) {
         LinearLayout row = ui.row();
         row.setPadding(ui.dp(18), 0, ui.dp(18), 0);
-        row.setMinimumHeight(ui.dp(56));
+        row.setMinimumHeight(ui.dp(62));
         row.setBackground(ui.ripple());
-        row.addView(ui.icon(icon, ui.t.accent, 0), Ui.at(ui.dp(21), ui.dp(21), 0, 0, ui.dp(16), 0));
+        ImageView disc = ui.icon(icon, 0xFFFFFFFF, 7);
+        GradientDrawable d = new GradientDrawable();
+        d.setCornerRadius(ui.dp(11));
+        d.setColor(icon == R.drawable.ic_lock ? 0xFF2FAE78 : icon == R.drawable.ic_bell ? 0xFFF08A3C : icon == R.drawable.ic_picture ? 0xFFE0609A : icon == R.drawable.ic_spark ? 0xFF2BA9C4
+                : icon == R.drawable.ic_apps ? 0xFF7467EE : icon == R.drawable.ic_info ? 0xFF7484A2 : 0xFF3F86F5);
+        disc.setBackground(d);
+        row.addView(disc, Ui.at(ui.dp(34), ui.dp(34), 0, 0, ui.dp(15), 0));
         TextView t = ui.text(getString(name), 16, ui.t.ink);
         t.setSingleLine(false);
         t.setMaxLines(2);

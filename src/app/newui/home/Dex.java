@@ -24,7 +24,9 @@ final class Dex implements DisplayManager.DisplayListener {
     private static final int TRIES = 8;
     private static final long WAIT = 1500;
 
+    private static Dex one;
     private final Context c;
+    private int left = -1, coming = -1;
     private final Handler main = new Handler(Looper.getMainLooper());
 
     private Dex(Context c) {
@@ -33,6 +35,7 @@ final class Dex implements DisplayManager.DisplayListener {
 
     static void watch(Context c) {
         Dex d = new Dex(c.getApplicationContext());
+        one = d;
         c.getSystemService(DisplayManager.class).registerDisplayListener(d, d.main);
     }
 
@@ -65,6 +68,46 @@ final class Dex implements DisplayManager.DisplayListener {
         }
     }
 
+    /** A screen beside the phone's own that shows what apps give it: a monitor, by wire or not. */
+    static Display screen(Context c) {
+        for (Display d : c.getSystemService(DisplayManager.class).getDisplays()) if (monitor(d)) return d;
+        return null;
+    }
+
+    private static boolean monitor(Display d) {
+        return d != null && d.getDisplayId() != Display.DEFAULT_DISPLAY && (d.getFlags() & Display.FLAG_PRESENTATION) != 0 && (d.getFlags() & Display.FLAG_PRIVATE) == 0;
+    }
+
+    /**
+     * Since One UI 8, DeX is Android's own desktop, and an app is not told that a monitor shows one.
+     * There every monitor counts; one that only mirrors the phone then shows the desktop instead.
+     */
+    private static boolean untold() {
+        return android.os.Build.VERSION.SDK_INT >= 36 && "samsung".equalsIgnoreCase(android.os.Build.MANUFACTURER);
+    }
+
+    /** A monitor that was there before this app was, or before it was allowed to open anything. */
+    static void check(Context c) {
+        Display d = screen(c);
+        if (d != null && one != null && DesktopActivity.open == null && one.left != d.getDisplayId() && one.coming != d.getDisplayId()) one.later(d.getDisplayId(), TRIES);
+    }
+
+    /** Asked for by the user, who may have left it before. */
+    static void begin(Context c, int id) {
+        if (one != null) one.left = -1;
+        try {
+            c.startActivity(new Intent(c, DesktopActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), full(id));
+        } catch (RuntimeException e) {
+            Log.w("NewUI", "no desktop on this screen", e);
+            android.widget.Toast.makeText(c, R.string.failed, android.widget.Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** The user left the desktop: it does not come back by itself on this screen. */
+    static void leave(int id) {
+        if (one != null) one.left = id;
+    }
+
     @Override
     public void onDisplayAdded(int id) {
         if (id != Display.DEFAULT_DISPLAY) later(id, TRIES);
@@ -73,6 +116,8 @@ final class Dex implements DisplayManager.DisplayListener {
     @Override
     public void onDisplayRemoved(int id) {
         main.removeCallbacksAndMessages(id);
+        if (left == id) left = -1;
+        if (coming == id) coming = -1;
         // Its windows would move to the phone.
         DesktopActivity open = DesktopActivity.open;
         if (open != null && open.shownOn == id) open.finishAndRemoveTask();
@@ -82,10 +127,14 @@ final class Dex implements DisplayManager.DisplayListener {
     public void onDisplayChanged(int id) { }
 
     /** DeX takes some seconds to be there after its screen is. */
-    private void later(int id, int left) {
+    private void later(int id, int tries) {
+        coming = id;
         main.postAtTime(() -> {
             Display d = c.getSystemService(DisplayManager.class).getDisplay(id);
-            if (d == null || !auto(c) || !Prefs.isDefaultHome(c)) return;
+            if (d == null || !auto(c) || !Prefs.isDefaultHome(c)) {
+                coming = -1;
+                return;
+            }
             boolean desk = on(c);
             if (!desk) {
                 try {
@@ -94,9 +143,31 @@ final class Dex implements DisplayManager.DisplayListener {
                     Log.w("NewUI", "a screen without a context", e);
                 }
             }
-            if (desk) start(id);
-            else if (left > 1) later(id, left - 1);
+            if (!desk && tries <= TRIES - 2) desk = untold() && monitor(d);
+            if (desk) {
+                start(id);
+                again(id, 3);
+            } else if (tries > 1) {
+                later(id, tries - 1);
+            } else {
+                coming = -1;
+            }
         }, id, android.os.SystemClock.uptimeMillis() + WAIT);
+    }
+
+    /** DeX's own desktop may come up after ours, and over it: then ours comes once more. */
+    private void again(int id, int times) {
+        main.postAtTime(() -> {
+            DesktopActivity open = DesktopActivity.open;
+            boolean there = open != null && open.shownOn == id && (open.shows || open.used);
+            if (c.getSystemService(DisplayManager.class).getDisplay(id) == null || left == id) {
+                coming = -1;
+                return;
+            }
+            if (!there) start(id);
+            if (times > 1) again(id, times - 1);
+            else coming = -1;
+        }, id, android.os.SystemClock.uptimeMillis() + 2500);
     }
 
     private void start(int id) {

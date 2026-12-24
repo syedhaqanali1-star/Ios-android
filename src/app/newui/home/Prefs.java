@@ -17,7 +17,7 @@ final class Prefs {
             TOP = "top", PULL = "pull", LOCK = "lock", LOCK_TEXT = "lock-text", DEX = "dex", LAYOUT = "layout", DOCK = "dock", NOTE = "note",
             WIDGETS = "widgets", DESK = "desk-dock";
     static final String CRYSTAL = "crystal", SMOKE = "smoke", FROST = "frost", AURORA = "aurora", AUTO = "auto";
-    static final String NIGHT = "night", GLASS = "glass", ORIGINAL = "original", LINE = "line", BUBBLE = "bubble";
+    static final String ENGINE = "engine", NIGHT = "night", GLASS = "glass", ORIGINAL = "original", LINE = "line", BUBBLE = "bubble";
     static final String PHOTO = "photo";
     static final int[] ACCENTS = {0xFF6FB7FF, 0xFF5FE0C2, 0xFFA5E36A, 0xFFFFCB57, 0xFFFF9566, 0xFFFF7D9C, 0xFFB79BFF, 0xFFE6EAF2};
 
@@ -38,6 +38,7 @@ final class Prefs {
             case SKY: other = "silk"; break;
             case ICONS: other = NIGHT; break;
             case TOP: other = "cards"; break;
+            case ENGINE: other = "google"; break;
             case PULL: other = "search"; break;
             default: break;
         }
@@ -68,7 +69,7 @@ final class Prefs {
     /** All that the screens are built from: where it changes, they are built again. The living sky changes by the hour. */
     static String look(Context c) {
         String sky = text(c, SKY);
-        return of(c).getLong("arranged", 0) + text(c, THEME) + accent(c) + text(c, ICONS) + columns(c) + on(c, LABELS) + text(c, TOP) + sky
+        return of(c).getLong("arranged", 0) + text(c, THEME) + accent(c) + text(c, ICONS) + columns(c) + on(c, LABELS) + text(c, ENGINE) + sky
                 + (PHOTO.equals(sky) ? photo(c).lastModified() : "living".equals(sky) ? Calendar.getInstance().get(Calendar.HOUR_OF_DAY) : 0);
     }
 

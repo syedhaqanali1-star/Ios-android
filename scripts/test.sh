@@ -34,6 +34,8 @@ A=$(at Calendar); B=$(at Clock); echo "Calendar $A to Clock $B"
 carry "$A" "$B"; sleep 3; shot folder-made 6; echo "Calendar now: [$(at Calendar)]"; [ -z "$(at Calendar)" ]
 echo "== weather"; tap "Tap to set your town"; adb shell input text "Boston,%sMA"; sleep 1; tap Find; sleep 5; dump; p=$(grep -E 'text="Boston  .*Massachusetts' build/u.xml | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2/' | awk '{print $1+60, $2+40}'); echo "Boston at $p"; adb exec-out screencap -p > $OUT/town.png; [ -n "$p" ]; adb shell input tap $p; shot weather 9
 dump; grep -oE 'content-desc="Boston[^"]*"' build/u.xml; grep -qE 'content-desc="Boston, -?[0-9]+°' build/u.xml; crashed
+echo "== the Internet's search"; tap "Search Google"; sleep 6; shot web 1; adb shell input text "best%sphone"; shot web-typed 7; dump; grep -oE 'text="best phone[^"]*"' build/u.xml | head -3; tap DuckDuckGo; shot web-other 4; [ -n "$(at 'Search DuckDuckGo for “best phone”')" ]
+adb logcat -d -s NewUI | grep -oE "sign of.*" | sort -u; tap Close; [ -n "$(at 'Search DuckDuckGo')" ]; crashed
 echo "== a widget of another app"; adb shell appwidget grantbind --package "$PKG" --user 0; hold() { adb shell input swipe 540 300 540 300 1500; sleep 2; tap "Home screen options"; }
 hold; tap "Add a widget"; shot widgets 2; for i in $(seq 14); do p=$(at Digital); [ -z "$p" ] || break; adb shell input swipe 540 1600 540 800 300; sleep 1; done; echo "Digital at $p"; [ -n "$p" ]; adb shell input tap $p; shot widget 7
 adb shell dumpsys appwidget | tr -d '\r' | grep -A14 "^Widgets:" | grep -c "$PKG" ; crashed
@@ -42,9 +44,9 @@ if [ -n "$W" ]; then set -- $W; adb shell input swipe $1 $2 $1 $2 1500; sleep 2;
 echo "== customize"; look() { hold; tap Customize; }
 look; shot settings 3; top | grep -q SettingsActivity; crashed
 for t in Smoke Frost Aurora Match; do tap $t; adb shell input keyevent BACK; shot theme-$t 4; top | grep -q HomeActivity; look; done
-tap Crystal; for i in Original Line Bubble; do adb shell input swipe 900 1640 500 1640 400; sleep 2; tap $i; adb shell input keyevent BACK; shot icons-$i 6; look; done
+tap Crystal; for i in Original Line Bubble; do adb shell input swipe 900 1850 500 1850 400; sleep 2; tap $i; adb shell input keyevent BACK; shot icons-$i 6; look; done
 dump; p=$(grep 'text="Dark glass"' build/u.xml | tail -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2/'); adb shell input tap $p; sleep 2; adb shell input keyevent BACK; sleep 4; crashed
-row() { adb shell input swipe 900 1100 $1 1100 400; sleep 2; }
+row() { adb shell input swipe 900 1310 $1 1310 400; sleep 2; }
 look; row 200; tap Porcelain; sleep 4; adb shell input keyevent BACK; shot light 6; adb shell input swipe 540 1500 540 500 250; shot light-drawer 3; home
 look; row 500; dump; p=$(grep 'text="Aurora"' build/u.xml | tail -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2/'); adb shell input tap $p; sleep 2; adb shell input keyevent BACK; shot aurora 6
 adb shell input swipe 200 1500 950 1500 180; shot aurora-today 3; home; look; tap Living; adb shell input keyevent BACK; shot living 6; look; tap Flow; adb shell input keyevent BACK; shot flow 6; look; tap Silk; adb shell input keyevent BACK; sleep 4; crashed
@@ -61,8 +63,9 @@ adb shell settings put system user_rotation 0; adb shell wm size reset; adb shel
 echo "== monitor"; adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow
 desk() { adb shell dumpsys activity activities | tr -d '\r' | awk '/^Display #/{d=$2} /\* Hist .*newui.*DesktopActivity/ && !s[d]++ {print d}' | tr '\n' ' '; }
 adb shell am force-stop "$PKG"; home; sleep 3
+echo "a monitor that is no desktop: asked for"; adb shell settings put global overlay_display_devices 1920x1080/160; sleep 8; shot offer 1; tap "Open my desktop on the big screen"; sleep 5; echo "on display: $(desk)"; [ -n "$(desk)" ]; adb shell settings delete global overlay_display_devices; sleep 6; home
 adb shell settings put global force_desktop_mode_on_external_displays 1; adb shell settings put global overlay_display_devices 1920x1080/160; sleep 14
-echo "on display: $(desk)"; [ "$(desk)" = "#2 " ]
+echo "on display: $(desk)"; [ "$(desk)" = "#3 " ]
 adb shell settings delete global overlay_display_devices; sleep 6; echo "unplugged: [$(desk)]"; [ -z "$(desk)" ]
 adb shell settings delete global force_desktop_mode_on_external_displays; home; crashed
 echo "== lock"; adb shell locksettings set-pin 1234; adb shell cmd notification allow_listener "$PKG/$PKG.Notes"; sleep 2

@@ -83,9 +83,10 @@ public final class HomeActivity extends Activity {
     private Drawer drawer;
     private Search search;
     private LinearLayout dock;
-    private TextView marks, remove, makeDefault;
+    private TextView remove, makeDefault;
+    private Dots marks;
     private float open;  // how far the drawer is
-    private boolean searching, inFront;
+    private boolean searching, inFront, web;
     private int loading;
     private Rect bars = new Rect();
     private Carried carried;
@@ -144,6 +145,8 @@ public final class HomeActivity extends Activity {
         f.addAction(Intent.ACTION_TIME_CHANGED);
         f.addAction(Intent.ACTION_TIMEZONE_CHANGED);
         registerReceiver(minute, f);
+        getSystemService(android.hardware.display.DisplayManager.class).registerDisplayListener(screens, main);
+        Dex.check(this);
         widgets.start();
         today.start();
         Notes.watch(dotsLater);
@@ -159,6 +162,7 @@ public final class HomeActivity extends Activity {
     protected void onStop() {
         inFront = false;
         try {
+            getSystemService(android.hardware.display.DisplayManager.class).unregisterDisplayListener(screens);
             unregisterReceiver(minute);
         } catch (IllegalArgumentException e) {
             // It was built again before it showed.
@@ -173,12 +177,32 @@ public final class HomeActivity extends Activity {
     protected void onResume() {
         super.onResume();
         boolean mine = Prefs.isDefaultHome(this);
-        makeDefault.setVisibility(mine ? View.GONE : View.VISIBLE);
+        offer();
         if (mine && !Prefs.of(this).getBoolean("dressed-silk", false)) {
             Prefs.of(this).edit().putBoolean("dressed-silk", true).apply();
             SettingsActivity.dress(this);
         }
     }
+
+    /** Over the pages: what would make this the home screen, or the desktop for a monitor that has none yet. */
+    private void offer() {
+        boolean mine = Prefs.isDefaultHome(this);
+        android.view.Display big = Dex.screen(this);
+        boolean desk = mine && big != null && DesktopActivity.open == null;
+        makeDefault.setText(desk ? R.string.open_desktop : R.string.make_default);
+        makeDefault.setOnClickListener(v -> {
+            if (desk) Dex.begin(this, big.getDisplayId());
+            else ui.go(new Intent(Settings.ACTION_HOME_SETTINGS));
+            main.postDelayed(this::offer, 2500);
+        });
+        makeDefault.setVisibility(mine && !desk ? View.GONE : View.VISIBLE);
+    }
+
+    private final android.hardware.display.DisplayManager.DisplayListener screens = new android.hardware.display.DisplayManager.DisplayListener() {
+        @Override public void onDisplayAdded(int id) { main.postDelayed(HomeActivity.this::offer, 1200); }
+        @Override public void onDisplayRemoved(int id) { main.postDelayed(HomeActivity.this::offer, 300); }
+        @Override public void onDisplayChanged(int id) { }
+    };
 
     @Override
     protected void onNewIntent(Intent i) {
@@ -256,19 +280,19 @@ public final class HomeActivity extends Activity {
         makeDefault.setTypeface(ui.bold);
         makeDefault.setGravity(Gravity.CENTER);
         ui.glass(makeDefault, 22);
-        makeDefault.setOnClickListener(v -> ui.go(new Intent(Settings.ACTION_HOME_SETTINGS)));
         col.addView(makeDefault, Ui.at(Ui.FULL, ui.dp(44), ui.dp(22), ui.dp(6), ui.dp(22), ui.dp(4)));
         widgets = new Widgets(ui);
-        top = new Top(ui, () -> searching(true, ""));
+        top = new Top(ui, () -> {
+            web = true;
+            searching(true, "");
+        }, this::engine);
         today = new Today(ui, widgets);
         pager = new Pager(this, new Pager.Watcher() {
             @Override public void moved(float at) { marks(at); }
             @Override public void sized() { show(); }
         });
         col.addView(pager, new LinearLayout.LayoutParams(Ui.FULL, 0, 1));
-        marks = ui.text("", 10, ui.t.over);
-        marks.setGravity(Gravity.CENTER);
-        marks.setLetterSpacing(0.4f);
+        marks = new Dots(ui);
         marks.setOnClickListener(v -> slide(1));
         col.addView(marks, Ui.at(Ui.FULL, ui.dp(26)));
         dock = ui.row();
@@ -320,6 +344,7 @@ public final class HomeActivity extends Activity {
             @Override public void hold(App app, View icon) { menu(app, null); }
             @Override public void close() { searching(false, ""); }
             @Override public List<App> apps() { return apps; }
+            @Override public void engine() { HomeActivity.this.engine(); }
         });
         search.setVisibility(View.GONE);
         stage.addView(search);
@@ -466,6 +491,12 @@ public final class HomeActivity extends Activity {
             any = true;
         }
         if (any) store.save();
+    }
+
+    /** Another search engine: its sign on the bar. */
+    private void engine() {
+        look = Prefs.look(this);
+        show();
     }
 
     private void addWidget() {
@@ -666,11 +697,8 @@ public final class HomeActivity extends Activity {
     }
 
     private void marks(float at) {
-        int here = Math.round(at);
-        StringBuilder s = new StringBuilder();
-        for (int i = 0; i < pager.count(); i++) s.append(i == 0 ? here == 0 ? "\u25C6" : "\u25C7" : i == here ? "\u25CF" : "\u25CB");
-        marks.setText(s);
-        marks.setContentDescription(getString(R.string.page, here, pager.count() - 1));
+        marks.set(pager.count(), at);
+        marks.setContentDescription(getString(R.string.page, Math.round(at), pager.count() - 1));
     }
 
     // ---- the drawer ----
@@ -712,7 +740,8 @@ public final class HomeActivity extends Activity {
             search.setTranslationY(-ui.dp(24));
             search.animate().alpha(1).translationY(0).setDuration(200).start();
             veil(1);
-            search.start(text);
+            search.start(text, web);
+            web = false;
         } else {
             search.stop();
             search.setVisibility(View.GONE);
