@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package app.newui.home;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+
+import java.io.File;
+import java.util.Calendar;
+
+/** What the user chose. */
+final class Prefs {
+    static final String THEME = "theme", ACCENT = "accent", SKY = "sky", ICONS = "icons", COLUMNS = "columns", LABELS = "labels",
+            PULL = "pull", LOCK = "lock", LOCK_TEXT = "lock-text", DEX = "dex", LAYOUT = "layout", DOCK = "dock", NOTE = "note",
+            WIDGETS = "widgets", DESK = "desk-dock";
+    static final String SMOKE = "smoke", FROST = "frost", AURORA = "aurora", AUTO = "auto";
+    static final String ORIGINAL = "original", LINE = "line", BUBBLE = "bubble";
+    static final String PHOTO = "photo";
+    static final int[] ACCENTS = {0xFF6FB7FF, 0xFF5FE0C2, 0xFFA5E36A, 0xFFFFCB57, 0xFFFF9566, 0xFFFF7D9C, 0xFFB79BFF, 0xFFE6EAF2};
+
+    private Prefs() { }
+
+    static SharedPreferences of(Context c) {
+        return c.getSharedPreferences("newui", Context.MODE_PRIVATE);
+    }
+
+    static SharedPreferences uses(Context c) {
+        return c.getSharedPreferences("uses", Context.MODE_PRIVATE);
+    }
+
+    static String text(Context c, String key) {
+        String other = "";
+        switch (key) {
+            case THEME: other = SMOKE; break;
+            case SKY: other = "living"; break;
+            case ICONS: other = ORIGINAL; break;
+            case PULL: other = "search"; break;
+            default: break;
+        }
+        return of(c).getString(key, other);
+    }
+
+    static boolean on(Context c, String key) {
+        return of(c).getBoolean(key, !LOCK_TEXT.equals(key));
+    }
+
+    static int accent(Context c) {
+        return of(c).getInt(ACCENT, ACCENTS[0]);
+    }
+
+    static int columns(Context c) {
+        return of(c).getInt(COLUMNS, 4);
+    }
+
+    static File photo(Context c) {
+        return new File(c.getFilesDir(), "photo.jpg");
+    }
+
+    /** All that the screens are built from: where it changes, they are built again. The living sky changes by the hour. */
+    static String look(Context c) {
+        String sky = text(c, SKY);
+        return of(c).getLong("arranged", 0) + text(c, THEME) + accent(c) + text(c, ICONS) + columns(c) + on(c, LABELS) + sky
+                + (PHOTO.equals(sky) ? photo(c).lastModified() : "living".equals(sky) ? Calendar.getInstance().get(Calendar.HOUR_OF_DAY) : 0);
+    }
+
+    static boolean isDefaultHome(Context c) {
+        ResolveInfo r = c.getPackageManager().resolveActivity(
+                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
+        return r != null && r.activityInfo != null && c.getPackageName().equals(r.activityInfo.packageName);
+    }
+
+    static void used(Context c, App app) {
+        String key = app.id();
+        uses(c).edit().putInt(key, uses(c).getInt(key, 0) + 1).apply();
+    }
+}

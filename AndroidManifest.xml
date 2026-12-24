@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- New UI Home. It has no Internet permission: what it reads on the phone stays there. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="app.newui.home">
+    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="37" />
+    <!-- Uninstalling an app from its menu; Android asks the user. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <!-- Only if the user allows them: people in the search; the lock screen and the desktop opening by themselves. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="smsto" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.media.action.STILL_IMAGE_CAMERA" />
+        </intent>
+        <intent>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".Watch"
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@style/Base"
+        android:allowBackup="true">
+        <!-- For Samsung DeX: windows that fill its screen, and no restart on the way there. -->
+        <meta-data android:name="com.samsung.android.dex.launchwidth" android:value="0" />
+        <meta-data android:name="com.samsung.android.dex.launchheight" android:value="0" />
+        <meta-data android:name="com.samsung.android.keepalive.density" android:value="true" />
+        <activity
+            android:name=".HomeActivity"
+            android:exported="true"
+            android:enableOnBackInvokedCallback="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="app.newui.home"
+            android:stateNotNeeded="true"
+            android:excludeFromRecents="true"
+            android:screenOrientation="nosensor"
+            android:windowSoftInputMode="stateHidden|adjustResize"
+            android:configChanges="keyboardHidden|keyboard|navigation">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:label="@string/customize"
+            android:enableOnBackInvokedCallback="false"
+            android:taskAffinity="app.newui.home.settings"
+            android:screenOrientation="nosensor" />
+        <!-- The lock screen, over the phone's own, which stays locked beneath it. -->
+        <activity
+            android:name=".LockActivity"
+            android:exported="false"
+            android:enableOnBackInvokedCallback="false"
+            android:showWhenLocked="true"
+            android:taskAffinity="app.newui.home.lock"
+            android:launchMode="singleInstance"
+            android:excludeFromRecents="true"
+            android:screenOrientation="nosensor" />
+        <activity
+            android:name=".DesktopActivity"
+            android:exported="true"
+            android:label="@string/desktop"
+            android:resizeableActivity="true"
+            android:enableOnBackInvokedCallback="false"
+            android:taskAffinity="app.newui.home.desktop"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="stateHidden|adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.SECONDARY_HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <!-- Notifications and music, only where the user gives access in Android's settings. -->
+        <service
+            android:name=".Notes"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

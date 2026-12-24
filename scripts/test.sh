@@ -1,0 +1,52 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# New UI Home on the connected emulator, each part of it, with a picture of each.
+set -eu
+PKG=app.newui.home; OUT=build/screens; mkdir -p "$OUT"
+top() { adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' || true; }
+shot() { sleep "${2:-3}"; adb exec-out screencap -p > "$OUT/$1.png"; }
+dump() { adb shell uiautomator dump /sdcard/u.xml > /dev/null; adb shell cat /sdcard/u.xml | sed 's/>/>\n/g' > build/u.xml; }
+at() { dump; grep -E "(text|content-desc)=\"$1\"" build/u.xml | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
+tap() { local p; p=$(at "$1"); echo "tap $1: $p"; [ -n "$p" ]; adb shell input tap $p; sleep 2; }
+crashed() { if adb logcat -d | grep -A25 "FATAL EXCEPTION" | grep -A25 "$PKG"; then echo "crashed"; exit 1; fi; }
+home() { adb shell input keyevent HOME; sleep 3; top | grep -q "$PKG/.HomeActivity"; }
+trap 'adb exec-out screencap -p > "$OUT/failed.png"; adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -60; echo "failed at line $LINENO"' ERR
+
+adb install -r build/newui.apk; adb logcat -c
+adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell am start -n "$PKG/.HomeActivity"; sleep 6; crashed; top | grep -q "$PKG/.HomeActivity"
+for i in 1 2 3 4 5 6; do adb shell cmd package set-home-activity "$PKG/.HomeActivity" && break; [ $i -lt 6 ]; sleep 5; done
+home; shot home 4
+echo "== drawer"; adb shell input swipe 540 1500 540 500 250; shot drawer 3; [ -n "$(at Gmail)" ]; crashed
+adb shell input swipe 540 700 540 1700 250; sleep 2
+echo "== search"; adb shell input swipe 540 900 540 1500 200; sleep 2; adb shell input text "12*4"; shot sum 3; [ -n "$(at '= 48')" ]
+adb shell input keyevent 67 67 67 67; adb shell input text "bat"; shot search 3; [ -n "$(at Battery)" ]; tap Close; crashed
+echo "== today"; adb shell input swipe 200 1500 950 1500 180; shot today 3; [ -n "$(at Today)" ]
+home; crashed
+echo "== carry an app onto another: a folder"
+A=$(at Calendar); B=$(at Photos); echo "Calendar $A to Photos $B"
+adb shell input draganddrop $A $B 2500; sleep 3; shot folder-made 1; echo "Calendar now: [$(at Calendar)]"; [ -z "$(at Calendar)" ]
+echo "== customize"; look() { adb shell input swipe 540 300 540 300 900; sleep 2; tap Customize; }
+look; shot settings 3; top | grep -q SettingsActivity; crashed
+for t in Frost Aurora Match; do tap $t; adb shell input keyevent BACK; shot theme-$t 4; top | grep -q HomeActivity; look; done
+tap Smoke; for i in Line Bubble; do tap $i; adb shell input keyevent BACK; shot icons-$i 6; look; done
+tap Original; adb shell input keyevent BACK; sleep 4; crashed
+echo "== desktop"; adb shell wm size 1080x1920; adb shell wm density 160; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5
+adb shell am start -n "$PKG/.DesktopActivity"; shot desktop 6; tap "All apps"; shot desktop-apps 2; adb shell input text cam; sleep 2; adb shell input keyevent ENTER; sleep 4
+echo "Enter opens: $(top)"; if top | grep -q "$PKG"; then exit 1; fi; crashed
+adb shell settings put system user_rotation 0; adb shell wm size reset; adb shell wm density reset; sleep 5; home
+echo "== monitor"; adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow
+desk() { adb shell dumpsys activity activities | tr -d '\r' | awk '/^Display #/{d=$2} /\* Hist .*newui.*DesktopActivity/ && !s[d]++ {print d}' | tr '\n' ' '; }
+adb shell am force-stop "$PKG"; home; sleep 3
+adb shell settings put global force_desktop_mode_on_external_displays 1; adb shell settings put global overlay_display_devices 1920x1080/160; sleep 14
+echo "on display: $(desk)"; [ "$(desk)" = "#2 " ]
+adb shell settings delete global overlay_display_devices; sleep 6; echo "unplugged: [$(desk)]"; [ -z "$(desk)" ]
+adb shell settings delete global force_desktop_mode_on_external_displays; home; crashed
+echo "== lock"; adb shell locksettings set-pin 1234; adb shell cmd notification allow_listener "$PKG/$PKG.Notes"; sleep 2
+adb shell cmd notification post -t Maya n1 '"See you at the game"'; adb shell cmd notification post -t Coach n2 '"Practice at 5"'
+adb shell am start -a android.settings.SETTINGS; sleep 3; adb shell input keyevent POWER; sleep 6; adb shell input keyevent WAKEUP; sleep 3
+echo "woken: $(top)"; shot lock 2; top | grep -q "$PKG/.LockActivity"; adb shell dumpsys trust | grep -q 'deviceLocked=1'
+adb shell input swipe 540 1900 540 700 250; sleep 3; adb shell dumpsys trust | grep -q 'deviceLocked=1'; echo "locked after the swipe"
+adb shell input text 1234; adb shell input keyevent ENTER; sleep 5; adb shell dumpsys trust | grep -q 'deviceLocked=0'; if top | grep -q LockActivity; then exit 1; fi; echo "open after the PIN"
+adb shell locksettings clear --old 1234; crashed
+echo "all passed"
