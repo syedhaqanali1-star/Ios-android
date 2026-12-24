@@ -63,6 +63,8 @@ import java.util.Locale;
 public final class HomeActivity extends Activity {
     /** The width of an app's tile, in dp. */
     private static final int ICON = 60;
+    private static final String PREFS = "home", CLEAR = "clear-icons";
+    private volatile boolean clear;  // icons as clear glass
 
     private static final class App {
         final String name, key;
@@ -86,6 +88,9 @@ public final class HomeActivity extends Activity {
     private TextView makeDefault, dots;
     private LinearLayout dock, searchBar;
     private Pages pages;
+    private Widgets widgets;
+    private Drawable glassSearch;
+    private final Runnable restDots = this::showSearch;
     private boolean searching, inFront;
     private int loading;
 
@@ -102,6 +107,8 @@ public final class HomeActivity extends Activity {
         super.onCreate(saved);
         launcher = getSystemService(LauncherApps.class);
         face = plain();
+        clear = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(CLEAR, false);
+        widgets = new Widgets(this, face);
         options = new App(getString(R.string.home_options), tile(getDrawable(R.drawable.ic_home_options)), null);
         setContentView(build());
         launcher.registerCallback(changes, main);
@@ -111,7 +118,7 @@ public final class HomeActivity extends Activity {
     @Override
     protected void onDestroy() {
         launcher.unregisterCallback(changes);
-        main.removeCallbacks(read);
+        main.removeCallbacksAndMessages(null);
         super.onDestroy();
     }
 
@@ -133,11 +140,13 @@ public final class HomeActivity extends Activity {
     protected void onStart() {
         super.onStart();
         inFront = true;
+        widgets.start();
     }
 
     @Override
     protected void onStop() {
         inFront = false;
+        widgets.stop();
         super.onStop();
     }
 
@@ -292,13 +301,40 @@ public final class HomeActivity extends Activity {
 
     private void options() {
         String[] names = {
+            getString(clear ? R.string.home_colour : R.string.home_clear),
             getString(R.string.home_wallpaper),
+            getString(R.string.home_own_wallpaper),
             getString(R.string.home_change),
         };
         Glass.menu(this, getString(R.string.home_options), names, face, (d, i) -> {
-            if (i == 0) open(new Intent(Intent.ACTION_SET_WALLPAPER));
+            if (i == 0) clear(!clear);
+            else if (i == 1) open(new Intent(Intent.ACTION_SET_WALLPAPER));
+            else if (i == 2) ownWallpaper();
             else open(new Intent(Settings.ACTION_HOME_SETTINGS));
         });
+    }
+
+    private void clear(boolean on) {
+        clear = on;
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(CLEAR, on).apply();
+        options = new App(getString(R.string.home_options), tile(getDrawable(R.drawable.ic_home_options)), null);
+        main.removeCallbacks(read);
+        read();
+    }
+
+    /** DuoShell's own picture, for the home screen only: the lock screen keeps the user's. */
+    private void ownWallpaper() {
+        int w = getResources().getDisplayMetrics().widthPixels, h = getResources().getDisplayMetrics().heightPixels;
+        new Thread(() -> {
+            boolean done = true;
+            try {
+                android.app.WallpaperManager.getInstance(this).setBitmap(Backdrop.draw(Math.min(w, h), Math.max(w, h)),
+                        null, true, android.app.WallpaperManager.FLAG_SYSTEM);
+            } catch (java.io.IOException | RuntimeException e) {
+                done = false;
+            }
+            if (!done) main.post(this::failed);
+        }, "wallpaper").start();
     }
 
     // ---- the tiles ----
@@ -337,6 +373,7 @@ public final class HomeActivity extends Activity {
         int size = dp(ICON);
         Bitmap picture = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(picture);
+        if (clear) return glassTile(own, size);
         if (own instanceof AdaptiveIconDrawable) {
             // The layers reach past the visible part by a quarter of it on every side.
             AdaptiveIconDrawable layers = (AdaptiveIconDrawable) own;
@@ -357,6 +394,53 @@ public final class HomeActivity extends Activity {
         paint.setShader(new BitmapShader(picture, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
         new Canvas(out).drawRoundRect(0, 0, size, size, size * 0.24f, size * 0.24f, paint);
         Glass.rim(new Canvas(out), new RectF(0, 0, size, size), size * 0.24f, dp(1), 170);
+        return new BitmapDrawable(getResources(), out);
+    }
+
+    /** The same tile as clear glass: the icon's one-colour picture where the app has one, else its picture in greys. */
+    private Drawable glassTile(Drawable own, int size) {
+        Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        RectF all = new RectF(0, 0, size, size);
+        float corner = size * 0.24f;
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setShader(new android.graphics.LinearGradient(0, 0, 0, size, 0x66FFFFFF, 0x33FFFFFF, Shader.TileMode.CLAMP));
+        c.drawRoundRect(all, corner, corner, p);
+        android.graphics.Path shape = new android.graphics.Path();
+        shape.addRoundRect(all, corner, corner, android.graphics.Path.Direction.CW);
+        c.save();
+        c.clipPath(shape);
+        Drawable mark = null;
+        int past = 0;
+        if (own instanceof AdaptiveIconDrawable) {
+            past = Math.round(size * AdaptiveIconDrawable.getExtraInsetFraction());
+            if (android.os.Build.VERSION.SDK_INT >= 33) mark = ((AdaptiveIconDrawable) own).getMonochrome();
+        }
+        if (mark != null) {
+            mark = mark.mutate();
+            mark.setTint(Color.WHITE);
+            mark.setBounds(-past, -past, size + past, size + past);
+            mark.draw(c);
+        } else if (own != null) {
+            android.graphics.ColorMatrix grey = new android.graphics.ColorMatrix();
+            grey.setSaturation(0);
+            Paint soft = new Paint();
+            soft.setColorFilter(new android.graphics.ColorMatrixColorFilter(grey));
+            soft.setAlpha(170);
+            c.saveLayer(all, soft);
+            Drawable[] layers = own instanceof AdaptiveIconDrawable
+                    ? new Drawable[] {((AdaptiveIconDrawable) own).getBackground(), ((AdaptiveIconDrawable) own).getForeground()}
+                    : new Drawable[] {own};
+            int in = own instanceof AdaptiveIconDrawable ? -past : size / 9;
+            for (Drawable layer : layers) {
+                if (layer == null) continue;
+                layer.setBounds(in, in, size - in, size - in);
+                layer.draw(c);
+            }
+            c.restore();
+        }
+        c.restore();
+        Glass.rim(c, all, corner, dp(1), 215);
         return new BitmapDrawable(getResources(), out);
     }
 
@@ -431,6 +515,9 @@ public final class HomeActivity extends Activity {
 
         dots = text(13);
         dots.setGravity(Gravity.CENTER);
+        glassSearch = getDrawable(R.drawable.ic_search);
+        glassSearch.setBounds(0, 0, dp(13), dp(13));
+        dots.setCompoundDrawablePadding(dp(6));
         Glass.pane(this, dots, dp(16));
         dots.setPadding(dp(16), 0, dp(16), 0);
         dots.setOnClickListener(v -> searching(true));
@@ -474,31 +561,50 @@ public final class HomeActivity extends Activity {
         for (App app : apps) if (app.key.contains(wanted)) all.add(app);
         int columns = pages.getWidth() > pages.getHeight() * 5 / 4 ? 7 : 4;
         int rows = Math.max(1, Math.min(6, pages.getHeight() / dp(ICON + 32))), each = columns * rows;
+        // Two glass cards take the place of the first page's first two rows.
+        int head = !searching && columns == 4 && rows >= 4 ? 2 * columns : 0;
         int side = dp(12), width = (pages.getWidth() - 2 * side) / columns, height = pages.getHeight() / rows;
         LinearLayout strip = new LinearLayout(this);
-        int count = Math.max(1, (all.size() + each - 1) / each);
+        int count = Math.max(1, (head + all.size() + each - 1) / each);
         for (int p = 0; p < count; p++) {
             FrameLayout page = new FrameLayout(this);
-            for (int k = 0; k < each && p * each + k < all.size(); k++) {
+            if (p == 0 && head > 0) {
+                int card = Math.min(2 * width - dp(22), 2 * height - dp(34));
+                FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(columns * width, 2 * height);
+                at.leftMargin = side;
+                page.addView(widgets.build(card, v -> open(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)),
+                        v -> open(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY))), at);
+            }
+            for (int k = p == 0 ? head : 0; k < each && p * each + k - head < all.size(); k++) {
                 FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(width, height);
                 at.leftMargin = side + k % columns * width;
                 at.topMargin = k / columns * height;
-                page.addView(cell(all.get(p * each + k)), at);
+                page.addView(cell(all.get(p * each + k - head)), at);
             }
             page.setOnLongClickListener(v -> { options(); return true; });
             strip.addView(page, new LinearLayout.LayoutParams(pages.getWidth(), pages.getHeight()));
         }
         pages.show(strip, count);
-        showDots();
+        showSearch();
+    }
+
+    /** The pill under the pages opens the search, and for a moment after a turn says which page this is. */
+    private void showSearch() {
+        dots.setText(R.string.home_search);
+        dots.setCompoundDrawablesRelative(glassSearch, null, null, null);
     }
 
     private void showDots() {
+        if (pages.count < 2) return;
+        dots.setCompoundDrawablesRelative(null, null, null, null);
+        main.removeCallbacks(restDots);
+        main.postDelayed(restDots, 1400);
         StringBuilder s = new StringBuilder();
         for (int i = 0; i < pages.count; i++) {
             if (i > 0) s.append(' ');
             s.append(i == pages.page ? '\u25CF' : '\u25CB');
         }
-        dots.setText(pages.count > 1 ? s : getString(R.string.home_search));
+        dots.setText(s);
         dots.setContentDescription(getString(R.string.home_page, pages.page + 1, pages.count)
                 + ". " + getString(R.string.home_search));
     }

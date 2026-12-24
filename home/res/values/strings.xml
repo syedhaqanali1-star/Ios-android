@@ -11,4 +11,13 @@
     <string name="home_app_info">App info</string>
     <string name="home_uninstall">Uninstall</string>
     <string name="home_failed">Could not open that</string>
+    <string name="home_clear">Clear glass icons</string>
+    <string name="home_colour">Colour icons</string>
+    <string name="home_own_wallpaper">Use DuoShell\'s wallpaper</string>
+    <string name="widget_clock">Clock</string>
+    <string name="widget_battery">Battery</string>
+    <string name="widget_alarm">Alarm %1$s</string>
+    <string name="widget_no_alarm">No alarm</string>
+    <string name="widget_charging">Charging</string>
+    <string name="widget_battery_left">Battery left</string>
 </resources>

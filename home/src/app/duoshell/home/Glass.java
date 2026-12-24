@@ -63,7 +63,7 @@ final class Glass {
         v.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View view) {
                 boolean on = blurs(a);
-                Drawable blur = on ? blur(view, radius, Math.round(24 * density)) : null;
+                Drawable blur = on ? blur(view, radius, Math.round(18 * density)) : null;
                 Pane pane = new Pane(radius, density, blur != null);
                 int l = view.getPaddingLeft(), t = view.getPaddingTop(), r = view.getPaddingRight(), b = view.getPaddingBottom();
                 view.setBackground(blur == null ? pane : new LayerDrawable(new Drawable[] {blur, pane}));
@@ -71,6 +71,11 @@ final class Glass {
             }
             @Override public void onViewDetachedFromWindow(View view) { }
         });
+    }
+
+    /** A pane without the blur, for what moves with a page: a moving blur costs the phone too much. */
+    static void still(Activity a, View v, float radius) {
+        v.setBackground(new Pane(radius, a.getResources().getDisplayMetrics().density, false));
     }
 
     /** The system's blur of what is behind the window, for one view's place in it. Null where there is none. */
@@ -82,7 +87,7 @@ final class Glass {
             if (d == null) return null;
             HiddenApiBypass.invoke(d.getClass(), d, "setBlurRadius", radius);
             HiddenApiBypass.invoke(d.getClass(), d, "setCornerRadius", corner);
-            HiddenApiBypass.invoke(d.getClass(), d, "setColor", 0x14FFFFFF);
+            HiddenApiBypass.invoke(d.getClass(), d, "setColor", 0x08FFFFFF);
             return (Drawable) d;
         } catch (Throwable t) {
             Log.w(TAG, "no blur for a pane", t);
@@ -122,10 +127,10 @@ final class Glass {
         @Override
         protected void onBoundsChange(Rect b) {
             at.set(b);
-            int top = clear ? 0x3DFFFFFF : 0x61FFFFFF, bottom = clear ? 0x1AFFFFFF : 0x3BFFFFFF;
+            int top = clear ? 0x2EFFFFFF : 0x47FFFFFF, bottom = clear ? 0x12FFFFFF : 0x26FFFFFF;
             fill.setShader(new LinearGradient(0, at.top, 0, at.bottom, top, bottom, Shader.TileMode.CLAMP));
             sheen.setShader(new LinearGradient(0, at.top, 0, at.top + Math.min(at.height(), 22 * density),
-                    0x30FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+                    0x24FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
         }
 
         @Override
