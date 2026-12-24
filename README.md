@@ -6,6 +6,8 @@ Android app, without root, and can be the phone's default home screen.
 DuoShell is a modified version of [iDroid](https://github.com/tiann/iDroid) 0.12.0 by the iDroid
 authors, changed in December 2026. The iDroid project did not make, test or endorse it.
 
+![The app screen](https://raw.githubusercontent.com/syedhaqanali1-star/Ios-android/screens/home.png)
+
 ## Install
 
 1. Check that the phone can run it: Android 11 or later, 6 GB of memory (8 GB is better), 50 GB free,

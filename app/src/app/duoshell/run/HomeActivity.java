@@ -343,6 +343,7 @@ public final class HomeActivity extends Activity {
         final int wrap = ViewGroup.LayoutParams.WRAP_CONTENT, soft = 0xCCFFFFFF;
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(16), dp(12), dp(16), dp(4));  // where the system keeps the bars' room itself
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             v.setPadding(dp(16) + insets.getSystemWindowInsetLeft(), dp(12) + insets.getSystemWindowInsetTop(),
                     dp(16) + insets.getSystemWindowInsetRight(), dp(4) + insets.getSystemWindowInsetBottom());
