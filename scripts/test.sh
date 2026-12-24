@@ -1,13 +1,13 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # New UI Home on the connected emulator, each part of it, with a picture of each.
-set -eu
+set -eEu
 PKG=app.newui.home; OUT=build/screens; mkdir -p "$OUT"
 top() { adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' || true; }
 shot() { sleep "${2:-3}"; adb exec-out screencap -p > "$OUT/$1.png"; }
 dump() { adb shell uiautomator dump /sdcard/u.xml > /dev/null; adb shell cat /sdcard/u.xml | sed 's/>/>\n/g' > build/u.xml; }
 at() { dump; grep -E "(text|content-desc)=\"$1\"" build/u.xml | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
-tap() { local p; p=$(at "$1"); echo "tap $1: $p"; [ -n "$p" ]; adb shell input tap $p; sleep 2; }
+tap() { local p i; for i in 1 2 3 4; do p=$(at "$1"); [ -z "$p" ] || break; sleep 2; done; echo "tap $1: $p"; [ -n "$p" ]; adb shell input tap $p; sleep 2; }
 crashed() { if adb logcat -d | grep -A25 "FATAL EXCEPTION" | grep -A25 "$PKG"; then echo "crashed"; exit 1; fi; }
 home() { adb shell input keyevent HOME; sleep 3; top | grep -q "$PKG/.HomeActivity"; }
 trap 'adb exec-out screencap -p > "$OUT/failed.png"; adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -60; echo "failed at line $LINENO"' ERR
@@ -30,7 +30,7 @@ home; crashed
 echo "== carry an app onto another: a folder"
 A=$(at Calendar); B=$(at Photos); echo "Calendar $A to Photos $B"
 carry "$A" "$B"; sleep 3; shot folder-made 6; echo "Calendar now: [$(at Calendar)]"; [ -z "$(at Calendar)" ]
-echo "== customize"; look() { adb shell input swipe 540 300 540 300 900; sleep 2; tap Customize; }
+echo "== customize"; look() { adb shell input swipe 540 300 540 300 1500; sleep 2; tap Customize; }
 look; shot settings 3; top | grep -q SettingsActivity; crashed
 for t in Frost Aurora Match; do tap $t; adb shell input keyevent BACK; shot theme-$t 4; top | grep -q HomeActivity; look; done
 tap Smoke; for i in Line Bubble; do tap $i; adb shell input keyevent BACK; shot icons-$i 6; look; done
