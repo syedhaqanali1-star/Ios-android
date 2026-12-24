@@ -89,6 +89,13 @@ public final class DesktopActivity extends Activity {
         bold = Typeface.create(face, Typeface.BOLD);
         look = Look.key(this);
         widgets = new Widgets(this, face);
+        if (Build.VERSION.SDK_INT >= 28) {  // beside a camera's cutout too
+            android.view.WindowManager.LayoutParams at = getWindow().getAttributes();
+            at.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30
+                    ? android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                    : android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(at);
+        }
         setContentView(build());
         bars();
         getSystemService(LauncherApps.class).registerCallback(changes, main);

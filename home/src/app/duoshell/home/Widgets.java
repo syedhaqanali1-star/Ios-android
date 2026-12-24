@@ -199,7 +199,7 @@ final class Widgets {
             p.setTypeface(bold);
             p.setTextSize(s * 0.078f);
             p.setTextAlign(Paint.Align.LEFT);
-            p.setColor(0xFFFF8C7E);
+            p.setColor(0xFFFFB0A5);
             c.drawText(title, side + step * 0.2f, top, p);
             setContentDescription(title + " " + today);
             p.setTextAlign(Paint.Align.CENTER);

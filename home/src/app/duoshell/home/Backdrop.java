@@ -61,7 +61,7 @@ final class Backdrop {
             p.setShader(new LinearGradient(0, top - lift, 0, h, ridges[i][0], ridges[i][1], Shader.TileMode.CLAMP));
             c.drawPath(d, p);
             p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(w * 0.005f);
+            p.setStrokeWidth(Math.min(w, h) * 0.004f);
             p.setShader(new LinearGradient(0, 0, w, 0, 0x10000000 | crest, 0x99000000 | crest, Shader.TileMode.CLAMP));
             c.drawPath(d, p);
         }
