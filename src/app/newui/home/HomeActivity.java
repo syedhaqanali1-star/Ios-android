@@ -28,7 +28,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
 import android.os.UserHandle;
-import android.provider.AlarmClock;
 import android.provider.Settings;
 import android.text.InputType;
 import android.view.DragEvent;
@@ -78,8 +77,9 @@ public final class HomeActivity extends Activity {
     private View veil, home;
     private Pager pager;
     private Today today;
-    private Horizon horizon;
+    private Widgets widgets;
     private Top top;
+    private Frame frame;
     private Drawer drawer;
     private Search search;
     private LinearLayout dock;
@@ -144,6 +144,7 @@ public final class HomeActivity extends Activity {
         f.addAction(Intent.ACTION_TIME_CHANGED);
         f.addAction(Intent.ACTION_TIMEZONE_CHANGED);
         registerReceiver(minute, f);
+        widgets.start();
         today.start();
         Notes.watch(dotsLater);
         showDots();
@@ -151,7 +152,6 @@ public final class HomeActivity extends Activity {
     }
 
     private void tick() {
-        if (horizon != null) horizon.invalidate();
         if (top != null) top.now();
     }
 
@@ -163,7 +163,8 @@ public final class HomeActivity extends Activity {
         } catch (IllegalArgumentException e) {
             // It was built again before it showed.
         }
-        today.stop();
+        widgets.stop();
+        if (frame != null) frame.close();
         Notes.unwatch(dotsLater);
         super.onStop();
     }
@@ -190,7 +191,7 @@ public final class HomeActivity extends Activity {
     @Override
     @SuppressWarnings({"deprecation", "MissingSuperCall"})
     public void onBackPressed() {
-        if (searching || folder.getVisibility() == View.VISIBLE || open > 0) close(true);
+        if (searching || folder.getVisibility() == View.VISIBLE || open > 0 || frame != null) close(true);
         else if (pager.page != 1) pager.turn(1);
         else if (!Prefs.isDefaultHome(this)) finish();
     }
@@ -199,10 +200,11 @@ public final class HomeActivity extends Activity {
     @SuppressWarnings("deprecation")
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (request == Today.BIND || request == Today.CONFIGURE) today.result(request, result);
+        if (request == Widgets.BIND || request == Widgets.CONFIGURE) widgets.result(request, result);
     }
 
     private void close(boolean slowly) {
+        if (frame != null) frame.close();
         if (searching) searching(false, "");
         if (folder.getVisibility() == View.VISIBLE) closeFolder();
         if (open > 0) {
@@ -228,6 +230,7 @@ public final class HomeActivity extends Activity {
                 apps.clear();
                 apps.addAll(found);
                 store.load(apps);
+                bring();
                 drawer.show(apps);
                 show();
             });
@@ -255,7 +258,9 @@ public final class HomeActivity extends Activity {
         ui.glass(makeDefault, 22);
         makeDefault.setOnClickListener(v -> ui.go(new Intent(Settings.ACTION_HOME_SETTINGS)));
         col.addView(makeDefault, Ui.at(Ui.FULL, ui.dp(44), ui.dp(22), ui.dp(6), ui.dp(22), ui.dp(4)));
-        today = new Today(ui);
+        widgets = new Widgets(ui);
+        top = new Top(ui, () -> searching(true, ""));
+        today = new Today(ui, widgets);
         pager = new Pager(this, new Pager.Watcher() {
             @Override public void moved(float at) { marks(at); }
             @Override public void sized() { show(); }
@@ -326,6 +331,7 @@ public final class HomeActivity extends Activity {
     private void show() {
         if (pager.getWidth() == 0 || apps.isEmpty()) return;
         dots.clear();
+        top.clear();
         pager.clear();
         pager.add(today);
         for (int p = 0; p < store.pages.size(); p++) pager.add(page(p));
@@ -341,65 +347,243 @@ public final class HomeActivity extends Activity {
             dock.addView(cell, new LinearLayout.LayoutParams(0, Ui.FULL, 1));
         }
         dock.setAlpha(store.dock.isEmpty() ? 0.4f : 1);
+        top.now();
         showDots();
-    }
-
-    /** The search bar under the first page's apps. */
-    private int foot(int page) {
-        return page == 0 && Prefs.cards(this) ? ui.dp(64) : 0;
-    }
-
-    private int head(int page) {
-        if (page == 0 && Prefs.cards(this)) {
-            int room = pager.getHeight() - foot(0);
-            return Math.max(room * 45 / 100, room - Store.UNDER * ui.dp(ICON + 38));
-        }
-        // The clock takes what six rows of icons with their names leave over.
-        return page == 0 ? Math.max(pager.getHeight() * 22 / 100, Math.min(ui.dp(226), pager.getHeight() - Store.ROWS * ui.dp(ICON + 27))) : ui.dp(8);
     }
 
     private View page(int p) {
         FrameLayout page = new FrameLayout(this);
-        int head = head(p), rows = store.places(p) / store.columns, side = ui.dp(10);
-        int w = (pager.getWidth() - 2 * side) / store.columns, h = (pager.getHeight() - head - foot(p)) / rows;
-        if (p == 0 && Prefs.cards(this)) {
-            top = new Top(ui, head, v -> { options(); return true; });
-            top.now();
-            page.addView(top, new FrameLayout.LayoutParams(Ui.FULL, head));
-            LinearLayout find = ui.row();
-            find.setPadding(ui.dp(20), 0, ui.dp(8), 0);
-            ui.pane(find, 26);
-            ui.press(find);
-            find.setContentDescription(getString(R.string.search_hint));
-            find.addView(ui.icon(R.drawable.ic_search, ui.t.accent, 0), Ui.at(ui.dp(20), ui.dp(20)));
-            TextView hint = ui.text(getString(R.string.search_dots), 17, ui.t.faint);
-            hint.setPadding(ui.dp(14), 0, 0, 0);
-            find.addView(hint, new LinearLayout.LayoutParams(0, Ui.WRAP, 1));
-            ImageView mic = ui.icon(R.drawable.ic_mic, ui.t.ink, 11);
-            mic.setContentDescription(getString(R.string.speak));
-            mic.setOnClickListener(v -> Top.speak(ui));
-            find.addView(mic, Ui.at(ui.dp(44), ui.dp(44)));
-            find.setOnClickListener(v -> searching(true, ""));
-            FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(Ui.FULL, ui.dp(52), Gravity.BOTTOM);
-            at.setMargins(ui.dp(16), 0, ui.dp(16), ui.dp(4));
-            page.addView(find, at);
-        } else if (p == 0) {
-            horizon = new Horizon(ui, Math.min(1, head / (float) ui.dp(226)));
-            horizon.taps(() -> ui.go(new Intent(AlarmClock.ACTION_SHOW_ALARMS)),
-                    () -> ui.go(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)));
-            horizon.setOnLongClickListener(v -> { options(); return true; });
-            page.addView(horizon, new FrameLayout.LayoutParams(Ui.FULL, head));
-        }
+        int side = ui.dp(10), w = (pager.getWidth() - 2 * side) / store.columns, h = pager.getHeight() / Store.ROWS;
         Store.Item[] items = store.pages.get(p);
         for (int i = 0; i < items.length; i++) {
             if (items[i] == null) continue;
-            FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(w, h);
+            FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(w * items[i].w, h * items[i].h);
             at.leftMargin = side + i % store.columns * w;
-            at.topMargin = head + i / store.columns * h;
-            page.addView(cell(items[i], p, i, h), at);
+            at.topMargin = i / store.columns * h;
+            page.addView(items[i].large() ? large(items[i], p, i, w * items[i].w, h * items[i].h) : cell(items[i], p, i, h), at);
         }
         page.setOnLongClickListener(v -> { options(); return true; });
         return page;
+    }
+
+    /** Notices a long press on what is in it, also on another app's widget, which keeps its touches to itself. */
+    private final class Held extends FrameLayout {
+        private final Runnable held;
+        private float x, y;
+
+        Held(Runnable then) {
+            super(HomeActivity.this);
+            held = then;
+        }
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent e) {
+            int what = e.getActionMasked();
+            if (what == MotionEvent.ACTION_DOWN) {
+                x = e.getX();
+                y = e.getY();
+                postDelayed(held, ViewConfiguration.getLongPressTimeout() + 60);
+            } else if (what != MotionEvent.ACTION_MOVE || Math.hypot(e.getX() - x, e.getY() - y) > ui.dp(10)) {
+                removeCallbacks(held);
+            }
+            super.dispatchTouchEvent(e);
+            return true;
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            removeCallbacks(held);
+            super.onDetachedFromWindow();
+        }
+    }
+
+    /** A card, a widget, or the place where one is to come. */
+    private View large(Store.Item item, int page, int place, int w, int h) {
+        Held[] box = new Held[1];
+        box[0] = new Held(() -> {
+            if (carried != null || pager.isMoving()) return;
+            Carried c = new Carried();
+            c.item = item;
+            c.page = page;
+            c.place = place;
+            carry(c, box[0]);
+        });
+        View in = null;
+        if (item.widget != 0) in = widgets.view(item.widget, w - ui.dp(12), h - ui.dp(12));
+        else if (!"hole".equals(item.card)) in = top.make(item.card, h);
+        if (in == null) {
+            android.appwidget.AppWidgetProviderInfo known = widgets.find(item.provider);
+            LinearLayout hole = ui.column();
+            hole.setGravity(Gravity.CENTER);
+            ui.pane(hole, 26);
+            ui.press(hole);
+            hole.setAlpha(0.8f);
+            TextView plus = ui.text("+", 26, ui.t.accent);
+            plus.setGravity(Gravity.CENTER);
+            hole.addView(plus);
+            TextView name = ui.text(known != null ? known.loadLabel(getPackageManager()) : getString(R.string.choose_widget), 13, ui.t.ink);
+            name.setGravity(Gravity.CENTER);
+            name.setPadding(ui.dp(8), ui.dp(4), ui.dp(8), 0);
+            hole.addView(name, Ui.at(Ui.FULL, Ui.WRAP));
+            hole.setOnClickListener(v -> fill(item));
+            in = hole;
+        }
+        boolean own = item.widget == 0 && !"hole".equals(item.card);
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(Ui.FULL, Ui.FULL);
+        if (!own) at.setMargins(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6));
+        box[0].addView(in, at);
+        return box[0];
+    }
+
+    /** Puts a widget, or one of the cards, where there is a place for one. */
+    private void fill(Store.Item item) {
+        android.appwidget.AppWidgetProviderInfo known = widgets.find(item.provider);
+        if (known != null) {
+            widgets.add(known, id -> filled(item, null, id));
+            return;
+        }
+        widgets.choose(getString(R.string.widget_for, item.w, item.h), kind -> filled(item, kind, 0), i -> widgets.add(i, id -> filled(item, null, id)));
+    }
+
+    private void filled(Store.Item item, String card, int widget) {
+        item.card = card;
+        item.widget = widget;
+        item.provider = null;
+        store.save();
+        show();
+    }
+
+    /** The widgets of a copied home screen that Android lets this one show without asking. */
+    private void bring() {
+        boolean any = false;
+        for (Store.Item[] page : store.pages) for (Store.Item i : page) {
+            if (i == null || !"hole".equals(i.card) || i.provider == null) continue;
+            android.appwidget.AppWidgetProviderInfo known = widgets.find(i.provider);
+            int id = known == null ? 0 : widgets.quietly(known);
+            if (id == 0) continue;
+            i.card = null;
+            i.widget = id;
+            any = true;
+        }
+        if (any) store.save();
+    }
+
+    private void addWidget() {
+        float w = (pager.getWidth() - 2f * ui.dp(10)) / store.columns, h = pager.getHeight() / (float) Store.ROWS;
+        widgets.choose(getString(R.string.add_widget), kind -> {
+            for (int k = 0; k < Top.KINDS.length; k++) if (Top.KINDS[k].equals(kind)) place(new Store.Item(kind, 0, Math.min(store.columns, Top.SIZES[k][0]), Top.SIZES[k][1]));
+        }, i -> widgets.add(i, id -> {
+            int[] size = widgets.size(i, w, h, store.columns, Store.ROWS);
+            place(new Store.Item(null, id, size[0], size[1]));
+        }));
+    }
+
+    /** On the page that shows where there is room, else on the first that has some. */
+    private void place(Store.Item item) {
+        int page = Math.max(0, Math.min(store.pages.size() - 1, pager.page - 1));
+        if (!store.near(page, 0, item)) store.add(item);
+        for (int p = 0; p < store.pages.size(); p++) for (Store.Item i : store.pages.get(p)) if (i == item) page = p;
+        store.save();
+        show();
+        pager.page = page + 1;
+        pager.stay();
+    }
+
+    /** The frame round a widget by whose sides it is made larger and smaller. */
+    private final class Frame extends View {
+        private final Store.Item item;
+        private final int page;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int place, side = -1;  // left, top, right, bottom
+
+        Frame(Store.Item item, int page, int place) {
+            super(HomeActivity.this);
+            this.item = item;
+            this.page = page;
+            this.place = place;
+        }
+
+        private float w() { return (pager.getWidth() - 2f * ui.dp(10)) / store.columns; }
+
+        private float h() { return pager.getHeight() / Store.ROWS; }
+
+        private android.graphics.RectF box() {
+            int[] a = new int[2], b = new int[2];
+            pager.getLocationInWindow(a);
+            getLocationInWindow(b);
+            float x = a[0] - b[0] + ui.dp(10) + place % store.columns * w(), y = a[1] - b[1] + place / store.columns * h();
+            return new android.graphics.RectF(x + ui.dp(3), y + ui.dp(3), x + item.w * w() - ui.dp(3), y + item.h * h() - ui.dp(3));
+        }
+
+        private float[][] knobs(android.graphics.RectF r) {
+            return new float[][] {{r.left, r.centerY()}, {r.centerX(), r.top}, {r.right, r.centerY()}, {r.centerX(), r.bottom}};
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            c.drawColor(0x40000000);
+            android.graphics.RectF r = box();
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(ui.dp(2.5f));
+            p.setColor(ui.t.accent);
+            c.drawRoundRect(r, ui.dp(28), ui.dp(28), p);
+            for (float[] k : knobs(r)) {
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(0xFFFFFFFF);
+                c.drawCircle(k[0], k[1], ui.dp(9), p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setColor(ui.t.accent);
+                c.drawCircle(k[0], k[1], ui.dp(9), p);
+            }
+        }
+
+        @Override
+        @SuppressLint("ClickableViewAccessibility")
+        public boolean onTouchEvent(MotionEvent e) {
+            int what = e.getActionMasked();
+            if (what == MotionEvent.ACTION_DOWN) {
+                side = -1;
+                float near = ui.dp(44);
+                float[][] all = knobs(box());
+                for (int i = 0; i < 4; i++) {
+                    float d = (float) Math.hypot(all[i][0] - e.getX(), all[i][1] - e.getY());
+                    if (d < near) {
+                        near = d;
+                        side = i;
+                    }
+                }
+                if (side < 0 && !box().contains(e.getX(), e.getY())) close();
+            } else if (what == MotionEvent.ACTION_MOVE && side >= 0) {
+                android.graphics.RectF r = box();
+                int col = place % store.columns, line = place / store.columns, w = item.w, h = item.h;
+                float x0 = r.left - ui.dp(3) - col * w(), y0 = r.top - ui.dp(3) - line * h();
+                int x = Math.round((e.getX() - x0) / w()), y = Math.round((e.getY() - y0) / h());
+                if (side == 0) { int right = col + w; col = Math.max(0, Math.min(right - 1, x)); w = right - col; }
+                if (side == 2) w = Math.max(1, Math.min(store.columns, x) - col);
+                if (side == 1) { int foot = line + h; line = Math.max(0, Math.min(foot - 1, y)); h = foot - line; }
+                if (side == 3) h = Math.max(1, Math.min(Store.ROWS, y) - line);
+                int to = line * store.columns + col;
+                Store.Item[] at = store.pages.get(page);
+                if ((w != item.w || h != item.h || to != place) && store.free(at, to, w, h, item)) {
+                    at[place] = null;
+                    at[to] = item;
+                    place = to;
+                    item.w = w;
+                    item.h = h;
+                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                    show();
+                    invalidate();
+                }
+            }
+            return true;
+        }
+
+        void close() {
+            if (frame != this) return;
+            frame = null;
+            stage.removeView(this);
+            store.save();
+        }
     }
 
     private View cell(Store.Item item, int page, int place, int h) {
@@ -559,6 +743,19 @@ public final class HomeActivity extends Activity {
             return super.dispatchTouchEvent(e);
         }
 
+        private boolean scrolls(View v, float x, float y, int way) {
+            int[] a = new int[2], b = new int[2];
+            v.getLocationInWindow(a);
+            getLocationInWindow(b);
+            float in = x + b[0] - a[0], down = y + b[1] - a[1];
+            if (v.getVisibility() != VISIBLE || in < 0 || down < 0 || in >= v.getWidth() || down >= v.getHeight()) return false;
+            if (v != pager && v.canScrollVertically(way)) return true;
+            if (!(v instanceof android.view.ViewGroup)) return false;
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) if (scrolls(g.getChildAt(i), x, y, way)) return true;
+            return false;
+        }
+
         @Override
         public boolean onInterceptTouchEvent(MotionEvent e) {
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
@@ -567,9 +764,10 @@ public final class HomeActivity extends Activity {
                 pulling = false;
                 return false;
             }
-            if (e.getActionMasked() != MotionEvent.ACTION_MOVE || searching || carried != null || folder.getVisibility() == VISIBLE) return false;
+            if (e.getActionMasked() != MotionEvent.ACTION_MOVE || searching || carried != null || frame != null || folder.getVisibility() == VISIBLE) return false;
             float dx = Math.abs(e.getX() - downX), dy = e.getY() - downY;
             if (Math.abs(dy) < slop || Math.abs(dy) < 1.3f * dx) return false;
+            if (open == 0 && scrolls(pager, downX, downY, dy > 0 ? -1 : 1)) return false;  // a widget's own list
             if (open > 0 ? dy > 0 && !drawer.grid.canScrollVertically(-1) : pager.page > 0) {
                 pulling = true;
                 down = open == 0 && dy > 0;
@@ -692,15 +890,22 @@ public final class HomeActivity extends Activity {
 
     private void carry(Carried c, View icon) {
         icon.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-        int size = Math.round(ui.dp(ICON) * 1.15f);
-        Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        boolean large = c.item.large();
+        int size = large ? Math.round(icon.getWidth() * 0.94f) : Math.round(ui.dp(ICON) * 1.15f), tall = large ? Math.round(icon.getHeight() * 0.94f) : size;
+        Bitmap b = Bitmap.createBitmap(size, tall, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(b);
-        canvas.scale(size / (float) Math.max(1, icon.getWidth()), size / (float) Math.max(1, icon.getHeight()));
-        icon.draw(canvas);
+        canvas.scale(size / (float) Math.max(1, icon.getWidth()), tall / (float) Math.max(1, icon.getHeight()));
+        try {
+            icon.draw(canvas);
+        } catch (RuntimeException e) {  // a widget with a picture that only the graphics chip can draw
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setColor(ui.t.accent & 0xFFFFFF | 0x80000000);
+            canvas.drawRoundRect(0, 0, icon.getWidth(), icon.getHeight(), ui.dp(26), ui.dp(26), p);
+        }
         View.DragShadowBuilder shadow = new View.DragShadowBuilder() {
             @Override public void onProvideShadowMetrics(android.graphics.Point s, android.graphics.Point at) {
-                s.set(size, size);
-                at.set(size / 2, size * 7 / 10);
+                s.set(size, tall);
+                at.set(size / 2, large ? tall / 2 : size * 7 / 10);
             }
             @Override public void onDrawShadow(Canvas to) { to.drawBitmap(b, 0, 0, new Paint(Paint.FILTER_BITMAP_FLAG)); }
         };
@@ -773,9 +978,11 @@ public final class HomeActivity extends Activity {
     private void drop(Carried c, DragEvent e) {
         if (over(remove, e)) {
             take(c);
+            if (c.item.widget != 0) widgets.delete(c.item.widget);
             return;
         }
         if (over(dock, e)) {
+            if (c.item.large()) return;
             int[] a = new int[2];
             dock.getLocationInWindow(a);
             if (c.dock < 0 && store.dock.size() >= Store.DOCK) {
@@ -792,12 +999,25 @@ public final class HomeActivity extends Activity {
         int[] a = new int[2], b = new int[2];
         pager.getLocationInWindow(a);
         stage.getLocationInWindow(b);
-        int head = head(page), rows = store.places(page) / store.columns, side = ui.dp(10);
-        float x = e.getX() + b[0] - a[0] - side, y = e.getY() + b[1] - a[1] - head;
-        float w = (pager.getWidth() - 2f * side) / store.columns, h = (pager.getHeight() - head - foot(page)) / (float) rows;
+        int side = ui.dp(10), rows = Store.ROWS;
+        float x = e.getX() + b[0] - a[0] - side, y = e.getY() + b[1] - a[1];
+        float w = (pager.getWidth() - 2f * side) / store.columns, h = pager.getHeight() / (float) rows;
+        if (c.item.large()) {
+            int left = Math.max(0, Math.min(store.columns - c.item.w, Math.round(x / w - c.item.w / 2f))), up = Math.max(0, Math.min(rows - c.item.h, Math.round(y / h - c.item.h / 2f)));
+            if (page == c.page && up * store.columns + left == c.place) return;
+            if (!store.lay(page, up * store.columns + left, c.item)) android.widget.Toast.makeText(this, R.string.no_room, android.widget.Toast.LENGTH_SHORT).show();
+            else if (page != c.page) take(c);
+            return;
+        }
         int col = Math.max(0, Math.min(store.columns - 1, (int) (x / w))), line = Math.max(0, Math.min(rows - 1, (int) (y / h)));
         int place = line * store.columns + col;
         if (page == c.page && place == c.place) return;
+        Store.Item on = store.covered(store.pages.get(page))[place];
+        if (on != null && on.large()) {  // beside it
+            take(c);
+            if (!store.near(page, place, c.item)) store.add(c.item);
+            return;
+        }
         Store.Item[] at = store.pages.get(page);
         Store.Item there = at[place];
         // Onto the middle of an app or folder: together. Beside it: they change places.
@@ -829,6 +1049,29 @@ public final class HomeActivity extends Activity {
 
     /** Held and let go without being carried: its menu. */
     private void held(Carried c) {
+        if (c.item.large()) {
+            ui.menu(getString(R.string.widget), new CharSequence[] {getString(R.string.resize), getString(R.string.change_widget), getString(R.string.remove)}, i -> {
+                if (i == 0) {
+                    frame = new Frame(c.item, c.page, c.place);
+                    stage.addView(frame, new FrameLayout.LayoutParams(Ui.FULL, Ui.FULL));
+                } else if (i == 1) {
+                    int was = c.item.widget;
+                    widgets.choose(getString(R.string.widget_for, c.item.w, c.item.h), kind -> {
+                        if (was != 0) widgets.delete(was);
+                        filled(c.item, kind, 0);
+                    }, x -> widgets.add(x, id -> {
+                        if (was != 0) widgets.delete(was);
+                        filled(c.item, null, id);
+                    }));
+                } else {
+                    take(c);
+                    if (c.item.widget != 0) widgets.delete(c.item.widget);
+                    store.save();
+                    show();
+                }
+            });
+            return;
+        }
         if (!c.item.folder()) {
             menu(c.item.apps.get(0), null);
             return;
@@ -903,9 +1146,11 @@ public final class HomeActivity extends Activity {
     }
 
     private void options() {
-        ui.menu(getString(R.string.app_name), new CharSequence[] {getString(R.string.customize), getString(R.string.all_apps), getString(R.string.phone_settings)}, i -> {
-            if (i == 0) startActivity(new Intent(this, SettingsActivity.class));
-            else if (i == 1) slide(1);
+        ui.menu(getString(R.string.app_name), new CharSequence[] {getString(R.string.add_widget), getString(R.string.customize), getString(R.string.copy_home), getString(R.string.all_apps), getString(R.string.phone_settings)}, i -> {
+            if (i == 0) addWidget();
+            else if (i == 1) startActivity(new Intent(this, SettingsActivity.class));
+            else if (i == 2) startActivity(new Intent(this, ImportActivity.class));
+            else if (i == 3) slide(1);
             else ui.go(new Intent(Settings.ACTION_SETTINGS));
         });
     }

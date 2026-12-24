@@ -2,7 +2,6 @@
 
 package app.newui.home;
 
-import android.annotation.SuppressLint;
 import android.app.AlarmManager;
 import android.content.Context;
 import android.content.Intent;
@@ -20,78 +19,127 @@ import android.provider.MediaStore;
 import android.text.format.DateFormat;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
-/** What stands over the apps on the first page: the time, five things to do at once, the weather and the battery, each on its own glass. */
-@SuppressLint("ViewConstructor")
-final class Top extends LinearLayout {
-    private static final int GAP = 13;
+/** This app's own cards for the home screen, each on its own glass: the time, five things to do at once, the weather, the battery, the search. */
+final class Top {
+    /** The cards, their names and the places they take. */
+    static final String[] KINDS = {"clock", "horizon", "keys", "weather", "battery", "search", "month"};
+    static final int[] NAMES = {R.string.card_clock, R.string.card_horizon, R.string.card_keys, R.string.weather, R.string.battery, R.string.search_hint, R.string.card_month};
+    static final int[][] SIZES = {{4, 1}, {4, 2}, {4, 1}, {2, 1}, {2, 1}, {4, 1}, {4, 3}};
+
     private final Ui ui;
-    private final Clock clock;
-    private final Forecast weather;
-    private final Cell battery;
+    private final Runnable search;
+    private final List<View> made = new ArrayList<>();
 
-    Top(Ui ui, int high, OnLongClickListener held) {
-        super(ui.a);
+    Top(Ui ui, Runnable search) {
         this.ui = ui;
-        setOrientation(VERTICAL);
-        setPadding(ui.dp(16), ui.dp(4), ui.dp(16), ui.dp(8));
-        int left = high - ui.dp(12) - 2 * ui.dp(GAP), keys = Math.min(ui.dp(66), left / 5);
-        int cards = (left - keys) / 2;
-        clock = new Clock();
-        clock.setOnClickListener(v -> ui.go(new Intent(AlarmClock.ACTION_SHOW_ALARMS)));
-        clock.setOnLongClickListener(held);
-        ui.pane(clock, 30);
-        ui.press(clock);
-        addView(clock, Ui.at(Ui.FULL, cards));
+        this.search = search;
+    }
 
+    void clear() {
+        made.clear();
+    }
+
+    /** One of the cards, for a place so high. */
+    View make(String kind, int high) {
+        FrameLayout box = new FrameLayout(ui.a);
+        View v;
+        int tall = Ui.FULL;
+        switch (kind) {
+            case "clock":
+                v = new Clock();
+                v.setOnClickListener(x -> ui.go(new Intent(AlarmClock.ACTION_SHOW_ALARMS)));
+                ui.pane(v, 30);
+                ui.press(v);
+                break;
+            case "horizon":
+                Horizon h = new Horizon(ui, Math.min(1, high / (float) ui.dp(226)));
+                h.taps(() -> ui.go(new Intent(AlarmClock.ACTION_SHOW_ALARMS)), () -> ui.go(app(Intent.CATEGORY_APP_CALENDAR)));
+                v = h;
+                break;
+            case "keys":
+                tall = Math.min(ui.dp(68), high - ui.dp(10));
+                v = keys(tall);
+                break;
+            case "weather":
+                v = new Forecast();
+                v.setOnClickListener(x -> {
+                    if (Weather.town(ui.a).isEmpty()) Weather.ask(ui, this::now);
+                    else first(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/search?q=" + android.net.Uri.encode("weather " + Weather.town(ui.a)))));
+                });
+                ui.pane(v, 30);
+                ui.press(v);
+                break;
+            case "battery":
+                v = new Cell();
+                v.setOnClickListener(x -> first(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY), new Intent(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS)));
+                ui.pane(v, 30);
+                ui.press(v);
+                break;
+            case "search":
+                tall = Math.min(ui.dp(54), high - ui.dp(10));
+                v = bar();
+                break;
+            default:
+                v = Cards.month(ui);
+                tall = Ui.WRAP;
+        }
+        made.add(v);
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(Ui.FULL, tall, Gravity.CENTER);
+        at.setMargins(ui.dp(6), tall == Ui.FULL ? ui.dp(6) : 0, ui.dp(6), tall == Ui.FULL ? ui.dp(6) : 0);
+        box.addView(v, at);
+        return box;
+    }
+
+    private View keys(int high) {
         LinearLayout bar = ui.row();
         bar.setGravity(Gravity.CENTER);
-        bar.setOnLongClickListener(held);
-        ui.pane(bar, 33);
-        int round = keys - ui.dp(14);
+        ui.pane(bar, 34);
+        int round = high - ui.dp(14);
         key(bar, round, R.drawable.ic_spark, R.string.assistant, () -> first(new Intent(Intent.ACTION_ASSIST), new Intent(Intent.ACTION_VOICE_COMMAND)));
         key(bar, round, R.drawable.ic_wave, R.string.music, () -> first(app(Intent.CATEGORY_APP_MUSIC), new Intent(MediaStore.INTENT_ACTION_MUSIC_PLAYER)));
         key(bar, round, R.drawable.ic_camera, R.string.camera, () -> first(new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)));
         key(bar, round, R.drawable.ic_picture, R.string.pictures, () -> first(app(Intent.CATEGORY_APP_GALLERY), new Intent(Intent.ACTION_VIEW).setType("image/*")));
         key(bar, round, R.drawable.ic_mic, R.string.speak, () -> speak(ui));
-        addView(bar, Ui.at(Ui.FULL, keys, 0, ui.dp(GAP), 0, ui.dp(GAP)));
-
-        LinearLayout two = new LinearLayout(ui.a);
-        weather = new Forecast();
-        weather.setOnClickListener(v -> {
-            if (Weather.town(ui.a).isEmpty()) Weather.ask(ui, this::now);
-            else first(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/search?q=" + android.net.Uri.encode("weather " + Weather.town(ui.a)))));
-        });
-        weather.setOnLongClickListener(v -> {
-            Weather.ask(ui, this::now);
-            return true;
-        });
-        ui.pane(weather, 30);
-        ui.press(weather);
-        two.addView(weather, new LayoutParams(0, Ui.FULL, 1.42f));
-        battery = new Cell();
-        battery.setOnClickListener(v -> first(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY), new Intent(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS)));
-        battery.setOnLongClickListener(held);
-        ui.pane(battery, 30);
-        ui.press(battery);
-        LayoutParams at = new LayoutParams(0, Ui.FULL, 1);
-        at.setMarginStart(ui.dp(GAP));
-        two.addView(battery, at);
-        addView(two, Ui.at(Ui.FULL, cards));
+        return bar;
     }
 
-    /** All of it as it is now; each minute, and when the home screen comes back. */
+    private View bar() {
+        LinearLayout find = ui.row();
+        find.setPadding(ui.dp(20), 0, ui.dp(8), 0);
+        ui.pane(find, 27);
+        ui.press(find);
+        find.setContentDescription(ui.a.getString(R.string.search_hint));
+        find.addView(ui.icon(R.drawable.ic_search, ui.t.accent, 0), Ui.at(ui.dp(20), ui.dp(20)));
+        TextView hint = ui.text(ui.a.getString(R.string.search_dots), 17, ui.t.faint);
+        hint.setPadding(ui.dp(14), 0, 0, 0);
+        find.addView(hint, new LinearLayout.LayoutParams(0, Ui.WRAP, 1));
+        ImageView mic = ui.icon(R.drawable.ic_mic, ui.t.ink, 11);
+        mic.setContentDescription(ui.a.getString(R.string.speak));
+        mic.setOnClickListener(v -> speak(ui));
+        find.addView(mic, Ui.at(ui.dp(44), ui.dp(44)));
+        find.setOnClickListener(v -> search.run());
+        return find;
+    }
+
+    /** All of them as it is now; each minute, and when the home screen comes back. */
     void now() {
-        clock.invalidate();
-        weather.invalidate();
-        battery.invalidate();
-        Weather.refresh(ui.a, weather::invalidate);
+        boolean weather = false;
+        for (View v : made) {
+            v.invalidate();
+            weather |= v instanceof Forecast;
+        }
+        if (weather) Weather.refresh(ui.a, () -> { for (View v : made) if (v instanceof Forecast) v.invalidate(); });
     }
 
     private void key(LinearLayout bar, int size, int icon, int name, Runnable go) {

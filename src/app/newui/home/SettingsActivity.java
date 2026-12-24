@@ -132,9 +132,8 @@ public final class SettingsActivity extends Activity {
         g = group(all, R.string.home_screen);
         choices(g, Prefs.COLUMNS, new String[] {"4", "5"}, new int[] {R.string.four, R.string.five});
         flip(g, R.drawable.ic_info, R.string.labels, Prefs.LABELS);
-        boolean cards = Prefs.cards(this);
-        row(g, R.drawable.ic_home, R.string.first_page, getString(cards ? R.string.first_cards : R.string.first_clock), v -> put(Prefs.TOP, cards ? "clock" : "cards"));
-        if (cards) {
+        row(g, R.drawable.ic_picture, R.string.copy_home, "", v -> startActivity(new Intent(this, ImportActivity.class)));
+        {
             String town = Weather.town(this);
             row(g, R.drawable.ic_spark, R.string.weather_place, town.isEmpty() ? getString(R.string.off) : town, v -> Weather.ask(ui, this::fill));
             row(g, R.drawable.ic_info, R.string.weather_unit, Weather.fahrenheit(this) ? "\u00B0F" : "\u00B0C", v -> {

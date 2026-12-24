@@ -35,6 +35,11 @@ final class Pager extends HorizontalScrollView {
         setFillViewport(true);
     }
 
+    /** Between two pages. */
+    boolean isMoving() {
+        return getWidth() == 0 || Math.abs(getScrollX() - page * getWidth()) > 4;
+    }
+
     int count() {
         return strip.getChildCount();
     }

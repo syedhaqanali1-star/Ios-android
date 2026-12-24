@@ -12,6 +12,8 @@ crashed() { if adb logcat -d | grep -A25 "FATAL EXCEPTION" | grep -A25 "$PKG"; t
 home() { adb shell input keyevent HOME; sleep 3; top | grep -q "$PKG/.HomeActivity"; }
 trap 'adb exec-out screencap -p > "$OUT/failed.png"; adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -60; echo "failed at line $LINENO"' ERR
 
+# The home screen that was there before: what is to be copied later.
+adb shell input keyevent HOME; sleep 8; shot old-home 1
 adb install -r build/newui.apk; adb logcat -c
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell am start -n "$PKG/.HomeActivity"; sleep 6; crashed; top | grep -q "$PKG/.HomeActivity"
@@ -32,6 +34,11 @@ A=$(at Calendar); B=$(at Clock); echo "Calendar $A to Clock $B"
 carry "$A" "$B"; sleep 3; shot folder-made 6; echo "Calendar now: [$(at Calendar)]"; [ -z "$(at Calendar)" ]
 echo "== weather"; tap "Tap to set your town"; adb shell input text "Boston,%sMA"; sleep 1; tap Find; sleep 5; dump; p=$(grep -E 'text="Boston  .*Massachusetts' build/u.xml | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2/' | awk '{print $1+60, $2+40}'); echo "Boston at $p"; adb exec-out screencap -p > $OUT/town.png; [ -n "$p" ]; adb shell input tap $p; shot weather 9
 dump; grep -oE 'content-desc="Boston[^"]*"' build/u.xml; grep -qE 'content-desc="Boston, -?[0-9]+°' build/u.xml; crashed
+echo "== a widget of another app"; adb shell appwidget grantbind --package "$PKG" --user 0; hold() { adb shell input swipe 540 300 540 300 1500; sleep 2; }
+hold; tap "Add a widget"; shot widgets 2; for i in $(seq 14); do p=$(at Digital); [ -z "$p" ] || break; adb shell input swipe 540 1600 540 800 300; sleep 1; done; echo "Digital at $p"; [ -n "$p" ]; adb shell input tap $p; shot widget 7
+adb shell dumpsys appwidget | tr -d '\r' | grep -A14 "^Widgets:" | grep -c "$PKG" ; crashed
+W=$(grep -m1 -oE 'package="com.google.android.deskclock"[^>]*bounds="[^"]*"' <(dump; cat build/u.xml) | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); echo "the widget at $W"
+if [ -n "$W" ]; then set -- $W; adb shell input swipe $1 $2 $1 $2 1500; sleep 2; tap Resize; shot resize 1; adb shell input keyevent BACK; sleep 2; fi; home; crashed
 echo "== customize"; look() { adb shell input swipe 540 300 540 300 1500; sleep 2; tap Customize; }
 look; shot settings 3; top | grep -q SettingsActivity; crashed
 for t in Smoke Frost Aurora Match; do tap $t; adb shell input keyevent BACK; shot theme-$t 4; top | grep -q HomeActivity; look; done
@@ -41,6 +48,11 @@ row() { adb shell input swipe 900 1100 $1 1100 400; sleep 2; }
 look; row 200; tap Porcelain; sleep 4; adb shell input keyevent BACK; shot light 6; adb shell input swipe 540 1500 540 500 250; shot light-drawer 3; home
 look; row 500; dump; p=$(grep 'text="Aurora"' build/u.xml | tail -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2/'); adb shell input tap $p; sleep 2; adb shell input keyevent BACK; shot aurora 6
 adb shell input swipe 200 1500 950 1500 180; shot aurora-today 3; home; look; tap Living; adb shell input keyevent BACK; shot living 6; look; tap Flow; adb shell input keyevent BACK; shot flow 6; look; tap Silk; adb shell input keyevent BACK; sleep 4; crashed
+echo "== copy the old home screen"; adb push $OUT/old-home.png /sdcard/Pictures/old-home.png > /dev/null; adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null; sleep 5
+ID=$(adb shell content query --uri content://media/external/images/media --projection _id:_display_name | tr -d '\r' | grep old-home | sed -E 's/.*_id=([0-9]+).*/\1/' | head -1); echo "picture $ID"; adb logcat -c
+adb shell am start -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM content://media/external/images/media/$ID --grant-read-uri-permission -n "$PKG/.ImportActivity"
+for i in $(seq 20); do sleep 3; adb logcat -d -s NewUI | grep -q "copied:" && break; done; adb logcat -d -s NewUI | cut -c1-170 | tail -30; shot copy 2; tap "Use this home screen"; shot copied 6; top | grep -q HomeActivity; crashed
+adb shell am start -n "$PKG/.ImportActivity"; sleep 3; tap "Put back what I had"; shot back 5; [ -n "$(at Settings)" ]; crashed
 echo "== at rest"; sleep 15; ticks() { adb shell "cat /proc/\$(pidof $PKG)/stat" | awk '{print $14+$15}'; }; a=$(ticks); sleep 30; b=$(ticks); echo "processor at rest: $((b-a)) hundredths of a second in 30 s"
 echo "== desktop"; adb shell wm size 1920x1080; adb shell wm density 160; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 0; sleep 5
 adb shell am start -n "$PKG/.DesktopActivity"; shot desktop 6; tap "All apps"; shot desktop-apps 2; adb shell input text cam; sleep 2; adb shell input keyevent ENTER; sleep 4
