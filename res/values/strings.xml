@@ -208,11 +208,12 @@
     <string name="pages_of">Page %1$d of %2$d</string>
     <string name="page_new">Add an empty page</string>
     <string name="page_twin">Make a copy of this page</string>
-    <string name="page_copy">Copy an old home screen onto this page</string>
+    <string name="page_copy">Copy an old one onto this page</string>
     <string name="page_first">Make this the first page</string>
     <string name="page_remove">Remove this page</string>
     <string name="page_remove_sure">Remove this page and what is on it?</string>
     <string name="copy_add">Add it as more pages, keep mine</string>
     <string name="copy_onto">Only on the page I was on</string>
     <string name="copy_onto_which">Which page of the old home screen?</string>
+    <string name="fill_hint">Click to fill the whole screen</string>
 </resources>

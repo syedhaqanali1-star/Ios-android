@@ -85,8 +85,6 @@ echo "a monitor that is no desktop: asked for"; adb shell settings put global ov
 adb shell settings put global force_desktop_mode_on_external_displays 1; adb shell settings put global overlay_display_devices 1920x1080/160; sleep 14
 echo "on display: $(desk)"; [ "$(desk)" = "#3 " ]
 adb shell settings delete global overlay_display_devices; sleep 6; echo "unplugged: [$(desk)]"; [ -z "$(desk)" ]
-echo "== a desktop put into a window"; adb shell settings put global enable_freeform_support 1; adb logcat -c; adb shell am start --windowingMode 5 -n "$PKG/.DesktopActivity"; sleep 9; shot freed 1; adb logcat -d -s NewUI | cut -c32-200 | tail -5
-adb shell dumpsys activity activities | tr -d '\r' | grep -E "mode=.*DesktopActivity|DesktopActivity.*mode=|\* Task.*newui.*desktop" | head -4; adb shell settings delete global enable_freeform_support
 adb shell settings delete global force_desktop_mode_on_external_displays; home; crashed
 echo "== lock"; adb shell locksettings set-pin 1234; adb shell cmd notification allow_listener "$PKG/$PKG.Notes"; sleep 2
 adb shell cmd notification post -t Maya n1 '"See you at the game"'; adb shell cmd notification post -t Coach n2 '"Practice at 5"'
@@ -95,4 +93,9 @@ echo "woken: $(top)"; shot lock 2; top | grep -q "$PKG/.LockActivity"; adb shell
 adb shell input swipe 540 1900 540 700 250; sleep 3; adb shell dumpsys trust | grep -q 'deviceLocked=1'; echo "locked after the swipe"
 adb shell input text 1234; adb shell input keyevent ENTER; sleep 5; adb shell dumpsys trust | grep -q 'deviceLocked=0'; if top | grep -q LockActivity; then exit 1; fi; echo "open after the PIN"
 adb shell locksettings clear --old 1234; crashed
+echo "== a desktop put into a window, as DeX does"; adb shell settings put global enable_freeform_support 1; adb root; sleep 4; adb wait-for-device; adb shell setprop sys.boot_completed 0; adb shell stop; sleep 4; adb shell start
+timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'; sleep 25; adb shell input keyevent 82; adb shell wm dismiss-keyguard; sleep 3; adb logcat -c
+adb shell am start --windowingMode 5 -n "$PKG/.DesktopActivity"; sleep 1; for i in 1 2 3 4 5 6 7; do adb shell dumpsys activity activities | tr -d '\r' | grep -m1 -oE "newui.home.desktop.*mode=[a-z]+"; sleep 1; done; shot freed 2; adb logcat -d -s NewUI | cut -c32-200 | tail -12
+adb shell dumpsys activity activities | tr -d '\r' | grep -m1 -E "newui.home.desktop.*mode=" | grep -q "mode=fullscreen"
+adb logcat -d -s NewUI | grep -q "has the whole screen"
 echo "all passed"

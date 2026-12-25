@@ -232,7 +232,7 @@ public final class CopyService extends AccessibilityService {
             return;
         }
         boolean called = said(n.getContentDescription()).toLowerCase(Locale.getDefault()).contains("folder");
-        if (here && (n.isClickable() || n.isLongClickable() || called) && at.width() < wide * 0.45f && at.height() < high * 0.25f) {
+        if (here && !n.isEditable() && !String.valueOf(n.getClassName()).contains("EditText") && (n.isClickable() || n.isLongClickable() || called) && at.width() < wide * 0.45f && at.height() < high * 0.25f) {
             App a = app(n);
             String name = said(n.getText()).isEmpty() ? said(n.getContentDescription()) : said(n.getText());
             boolean text = String.valueOf(n.getClassName()).endsWith("TextView");

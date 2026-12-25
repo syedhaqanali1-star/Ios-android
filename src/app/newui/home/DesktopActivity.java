@@ -67,7 +67,7 @@ public final class DesktopActivity extends Activity {
     private FrameLayout root;
     private LinearLayout panel, grid, kept;
     private Horizon horizon;
-    private TextView battery;
+    private TextView battery, hint;
     private EditText field;
     private App first;
     private int loading;
@@ -167,7 +167,10 @@ public final class DesktopActivity extends Activity {
     }
 
     private void full(boolean on) {
-        if (on) wasFull = true;
+        if (on) {
+            wasFull = true;
+            if (hint != null) hint.setVisibility(View.GONE);
+        }
         bars();
     }
 
@@ -187,6 +190,7 @@ public final class DesktopActivity extends Activity {
         askedFull = true;
         fill();
         if (++tries < 30) main.postDelayed(this::insist, 1500);
+        if (tries > 3) hint.setVisibility(View.VISIBLE);
     }
 
     private void state() {
@@ -299,6 +303,16 @@ public final class DesktopActivity extends Activity {
         FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(ui.dp(520), ui.dp(260), Gravity.CENTER_HORIZONTAL | Gravity.TOP);
         at.topMargin = ui.dp(70);
         root.addView(horizon, at);
+        hint = ui.text(getString(R.string.fill_hint), 15, ui.t.ink);
+        hint.setTypeface(ui.bold);
+        hint.setGravity(Gravity.CENTER);
+        hint.setPadding(ui.dp(26), 0, ui.dp(26), 0);
+        ui.glass(hint, 23);
+        hint.setVisibility(View.GONE);
+        hint.setOnClickListener(v -> fill());
+        at = new FrameLayout.LayoutParams(Ui.WRAP, ui.dp(46), Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+        at.topMargin = ui.dp(410);
+        root.addView(hint, at);
         at = new FrameLayout.LayoutParams(ui.dp(560), ui.dp(56), Gravity.CENTER_HORIZONTAL | Gravity.TOP);
         at.topMargin = ui.dp(330);
         root.addView(web(), at);
