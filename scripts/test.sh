@@ -22,7 +22,7 @@ adb shell input swipe 540 1100 540 1100 1500; sleep 3; p=$(at Widgets); echo "wi
 for i in 1 2 3 4 5 6 7 8; do p=$(dump; grep -E '(text|content-desc)="(Clock|Calendar)"' build/u.xml | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); [ -z "$p" ] || break; adb shell input swipe 540 1700 540 1100 300; sleep 2; done
 echo "app at $p"; adb shell input tap $p; sleep 4; shot old-app 1; dump; grep -oE '(content-desc|text)="[^"]*(×|by|wide)[^"]*"[^>]*bounds="[^"]*"' build/u.xml | sed -E 's/ (checkable|clickable).*bounds/ bounds/' | head
 p=$(grep -E 'WidgetHostView|WidgetCell|widget_preview' build/u.xml | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); echo "preview at $p"
-[ -z "$p" ] || carry "$p" "540 900"; sleep 6; shot old-full 1; adb shell input keyevent HOME; sleep 3; adb shell input keyevent HOME; sleep 2; shot old-full 1; set -e
+[ -z "$p" ] || carry "$p" "540 900"; sleep 6; shot old-full 1; adb shell input keyevent HOME; sleep 3; adb shell input keyevent HOME; sleep 2; shot old-full 1; dump; grep -iE "Google" build/u.xml | cut -c1-420 | head -6; set -e
 adb install -r build/newui.apk; adb logcat -c
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell am start -n "$PKG/.HomeActivity"; sleep 6; crashed; top | grep -q "$PKG/.HomeActivity"

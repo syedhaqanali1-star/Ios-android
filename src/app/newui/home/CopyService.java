@@ -129,6 +129,18 @@ public final class CopyService extends AccessibilityService {
             List<Thing> all = new ArrayList<>(), page = new ArrayList<>(), foot = new ArrayList<>();
             gather(r, all, false);
             for (Thing t : all) (foot(t, all) ? foot : page).add(t);
+            // The dock is one line: a search bar under it has things to touch too.
+            int most = 0, line = 0;
+            for (Thing t : foot) {
+                int n = 0;
+                for (Thing o : foot) if (Math.abs(o.at.centerY() - t.at.centerY()) < t.at.height() / 3) n++;
+                if (n > most) {
+                    most = n;
+                    line = t.at.centerY();
+                }
+            }
+            int dockLine = line;
+            foot.removeIf(t -> Math.abs(t.at.centerY() - dockLine) > t.at.height() / 3);
             StringBuilder key = new StringBuilder();
             for (Thing t : page) key.append(t.label).append(t.at.toShortString());
             if (!page.isEmpty() && !seen.add(key.toString())) break;  // the last page did not turn, or they go round
@@ -219,11 +231,13 @@ public final class CopyService extends AccessibilityService {
             out.add(t);
             return;
         }
-        if (here && (n.isClickable() || n.isLongClickable()) && at.width() < wide * 0.45f && at.height() < high * 0.25f) {
+        boolean called = said(n.getContentDescription()).toLowerCase(Locale.getDefault()).contains("folder");
+        if (here && (n.isClickable() || n.isLongClickable() || called) && at.width() < wide * 0.45f && at.height() < high * 0.25f) {
             App a = app(n);
             String name = said(n.getText()).isEmpty() ? said(n.getContentDescription()) : said(n.getText());
             boolean text = String.valueOf(n.getClassName()).endsWith("TextView");
-            boolean folder = a == null && !inFolder && !name.isEmpty() && (!text || name.toLowerCase(Locale.getDefault()).contains("folder")) && at.width() > wide / 12 && n.isLongClickable();
+            boolean folder = a == null && !inFolder && !name.isEmpty() && (!text || called) && at.width() > wide / 12 && (n.isLongClickable() || called);
+            if (a == null && !folder && !name.isEmpty()) Log.i("NewUI", "passed over " + n.getClassName() + " \"" + name + "\" " + n.isLongClickable() + " " + at.toShortString());
             if (a != null || folder) {
                 Thing t = new Thing();
                 t.at.set(at);

@@ -268,7 +268,7 @@ public final class ImportActivity extends Activity {
     private void keep() {
         SharedPreferences p = Prefs.of(this);
         p.edit().putString("layout-before", p.getString(Prefs.LAYOUT, "")).putString("dock-before", p.getString(Prefs.DOCK, "[]")).putInt("columns-before", Prefs.columns(this)).putInt("rows-before", Prefs.rows(this))
-                .putInt("layout-columns-before", p.getInt("layout-columns", Prefs.columns(this))).commit();
+                .putInt("layout-columns-before", p.getInt("layout-columns", Prefs.columns(this))).putInt("layout-rows-before", p.getInt("layout-rows", Prefs.rows(this))).commit();
     }
 
     private void take(Store s) {
@@ -332,10 +332,10 @@ public final class ImportActivity extends Activity {
     private void undo() {
         SharedPreferences p = Prefs.of(this);
         String was = p.getString("layout-before", "");
-        SharedPreferences.Editor e = p.edit().putString(Prefs.DOCK, p.getString("dock-before", "[]")).putInt(Prefs.COLUMNS, p.getInt("columns-before", 4)).putInt(Prefs.ROWS, p.getInt("rows-before", 6)).putInt("layout-columns", p.getInt("layout-columns-before", 4)).remove("bring").putLong("arranged", System.currentTimeMillis());
+        SharedPreferences.Editor e = p.edit().putString(Prefs.DOCK, p.getString("dock-before", "[]")).putInt(Prefs.COLUMNS, p.getInt("columns-before", 4)).putInt(Prefs.ROWS, p.getInt("rows-before", 6)).putInt("layout-columns", p.getInt("layout-columns-before", 4)).putInt("layout-rows", p.getInt("layout-rows-before", 6)).remove("bring").putLong("arranged", System.currentTimeMillis());
         if (was.isEmpty()) e.remove(Prefs.LAYOUT);
         else e.putString(Prefs.LAYOUT, was);
-        e.remove("layout-before").remove("dock-before").remove("columns-before").remove("rows-before").remove("layout-columns-before").commit();
+        e.remove("layout-before").remove("dock-before").remove("columns-before").remove("rows-before").remove("layout-columns-before").remove("layout-rows-before").commit();
         Toast.makeText(this, R.string.copy_back, Toast.LENGTH_SHORT).show();
         home();
     }

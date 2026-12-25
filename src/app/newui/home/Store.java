@@ -91,7 +91,7 @@ final class Store {
         for (App a : apps) by.put(a.id(), a);
         try {
             JSONArray all = new JSONArray(saved);
-            int was = Prefs.of(c).getInt("layout-columns", columns);
+            int was = Prefs.of(c).getInt("layout-columns", columns), wasRows = Prefs.of(c).getInt("layout-rows", rows);
             for (int p = 0; p < all.length(); p++) {
                 JSONObject page = all.getJSONObject(p);
                 Item[] at = new Item[places(p)];
@@ -103,9 +103,12 @@ final class Store {
                     if (item == null) continue;
                     int k = Integer.parseInt(key);
                     if (was != columns) {  // the same row and column of a wider or narrower page
-                        if (item.w == was) item.w = columns;
-                        k = k % was < columns ? k / was * columns + k % was : places(p);
+                        int col = k % was;
+                        if (item.large() && col + item.w == was && columns > was) item.w = columns - col;  // to the edge, as before
+                        else if (item.large() && col < columns) item.w = Math.min(item.w, columns - col);
+                        k = col < columns ? k / was * columns + col : places(p);
                     }
+                    if (wasRows < rows && "search".equals(item.card) && k / columns == wasRows - 1) k += (rows - wasRows) * columns;
                     item.w = Math.min(item.w, columns);
                     item.h = Math.min(item.h, rows);
                     wanted.put(item, k);
@@ -327,7 +330,7 @@ final class Store {
                 all.put(o);
             }
             for (Item item : dock) d.put(write(item));
-            Prefs.of(c).edit().putString(Prefs.LAYOUT, all.toString()).putString(Prefs.DOCK, d.toString()).putInt("layout-columns", columns).apply();
+            Prefs.of(c).edit().putString(Prefs.LAYOUT, all.toString()).putString(Prefs.DOCK, d.toString()).putInt("layout-columns", columns).putInt("layout-rows", rows).apply();
         } catch (JSONException e) {
             android.util.Log.w("NewUI", "the layout was not saved", e);
         }
