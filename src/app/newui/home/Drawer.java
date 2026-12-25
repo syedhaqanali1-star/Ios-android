@@ -177,7 +177,7 @@ final class Drawer extends FrameLayout {
                 box.setClipChildren(false);
                 box.addView(new ImageView(ui.a), new LayoutParams(Ui.FULL, Ui.FULL));
                 LayoutParams at = new LayoutParams(Ui.WRAP, ui.dp(20), Gravity.TOP | Gravity.END);
-                at.topMargin = at.rightMargin = -ui.dp(4);
+                at.topMargin = at.rightMargin = 0;
                 box.addView(HomeActivity.badge(ui), at);
                 cell.setClipChildren(false);
                 cell.addView(box, Ui.at(ui.dp(HomeActivity.ICON), ui.dp(HomeActivity.ICON)));

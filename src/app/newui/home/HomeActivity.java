@@ -713,7 +713,7 @@ public final class HomeActivity extends Activity {
         }
         TextView dot = badge(ui);
         FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(Ui.WRAP, ui.dp(20), Gravity.TOP | Gravity.END);
-        at.topMargin = at.rightMargin = -ui.dp(4);
+        at.topMargin = at.rightMargin = 0;
         f.setClipChildren(false);
         f.addView(dot, at);
         dots.put(dot, in.toString());
