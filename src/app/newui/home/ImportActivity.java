@@ -52,7 +52,8 @@ public final class ImportActivity extends Activity {
     private static final int PICK = 1, SIDE = 96;
     private Ui ui;
     private LinearLayout all;
-    private TextView said, use;
+    private static int page;  // the one that showed as this was opened; kept while the old home screen is read
+    private TextView said, use, add, onto;
     private Store plan;
     private boolean busy;
 
@@ -95,6 +96,13 @@ public final class ImportActivity extends Activity {
         use = button(R.string.copy_use, true, this::apply);
         use.setVisibility(View.GONE);
         all.addView(use, Ui.at(Ui.FULL, ui.dp(52), 0, ui.dp(14), 0, 0));
+        add = button(R.string.copy_add, false, () -> join(-1, -1));
+        add.setVisibility(View.GONE);
+        all.addView(add, Ui.at(Ui.FULL, ui.dp(50), 0, ui.dp(10), 0, 0));
+        onto = button(R.string.copy_onto, false, this::onto);
+        onto.setVisibility(View.GONE);
+        all.addView(onto, Ui.at(Ui.FULL, ui.dp(50), 0, ui.dp(10), 0, 0));
+        if (getIntent().hasExtra("page")) page = getIntent().getIntExtra("page", 0);
 
         LinearLayout exact = card(R.string.copy_exact, R.string.copy_exact_how);
         exact.addView(button(R.string.copy_exact_go, true, this::exact), Ui.at(Ui.FULL, ui.dp(50), ui.dp(16), ui.dp(6), ui.dp(16), ui.dp(12)));
@@ -256,14 +264,69 @@ public final class ImportActivity extends Activity {
         return new ArrayList<>(out);
     }
 
-    private void apply() {
-        if (plan == null) return;
+    /** What is there now can be brought back. */
+    private void keep() {
         SharedPreferences p = Prefs.of(this);
-        if (!p.contains("layout-before")) p.edit().putString("layout-before", p.getString(Prefs.LAYOUT, "")).putString("dock-before", p.getString(Prefs.DOCK, "[]")).putInt("columns-before", Prefs.columns(this)).putInt("rows-before", Prefs.rows(this)).putInt("layout-columns-before", p.getInt("layout-columns", Prefs.columns(this))).commit();
-        p.edit().putInt(Prefs.COLUMNS, plan.columns).putInt(Prefs.ROWS, plan.rows).putBoolean("bring", true).putInt("grid", Store.NOW).putLong("arranged", System.currentTimeMillis()).commit();
-        plan.save();
+        p.edit().putString("layout-before", p.getString(Prefs.LAYOUT, "")).putString("dock-before", p.getString(Prefs.DOCK, "[]")).putInt("columns-before", Prefs.columns(this)).putInt("rows-before", Prefs.rows(this))
+                .putInt("layout-columns-before", p.getInt("layout-columns", Prefs.columns(this))).commit();
+    }
+
+    private void take(Store s) {
+        Prefs.of(this).edit().putInt(Prefs.COLUMNS, s.columns).putInt(Prefs.ROWS, s.rows).putBoolean("bring", true).putInt("grid", Store.NOW).putLong("arranged", System.currentTimeMillis()).commit();
+        s.save();
         Toast.makeText(this, R.string.copy_done, Toast.LENGTH_SHORT).show();
         home();
+    }
+
+    private void apply() {
+        if (plan == null) return;
+        keep();
+        take(plan);
+    }
+
+    /** One of the pages found takes the place of the one that showed; all others stay. */
+    private void onto() {
+        if (plan == null) return;
+        if (plan.pages.size() == 1) {
+            join(0, page);
+            return;
+        }
+        CharSequence[] names = new CharSequence[plan.pages.size()];
+        for (int i = 0; i < names.length; i++) {
+            StringBuilder s = new StringBuilder();
+            int n = 0;
+            for (Store.Item it : plan.pages.get(i)) {
+                if (it == null || it.large()) continue;
+                if (n++ < 3) s.append(s.length() == 0 ? "" : ", ").append(it.title());
+            }
+            names[i] = (i + 1) + ".  " + s + (n > 3 ? "\u2026" : "");
+        }
+        ui.menu(getString(R.string.copy_onto_which), names, i -> join(i, page));
+    }
+
+    /** Pages found go behind the present ones (`one` below nought: all of them), or one onto one of them. */
+    private void join(int one, int onto) {
+        Store from = plan;
+        if (from == null || busy) return;
+        busy = true;
+        new Thread(() -> {
+            // A grid with room for both.
+            Store s = new Store(this, Math.max(from.columns, Prefs.columns(this)), Math.max(from.rows, Prefs.rows(this)));
+            s.load(apps());
+            for (int i = 0; i < from.pages.size(); i++) {
+                if (one >= 0 && i != one) continue;
+                Store.Item[] now = s.adopt(from, i);
+                if (one >= 0 && onto >= 0 && onto < s.pages.size()) s.pages.set(onto, now);
+                else s.pages.add(now);
+            }
+            for (Store.Item i : s.left) s.add(i);
+            runOnUiThread(() -> {
+                busy = false;
+                if (isDestroyed()) return;
+                keep();
+                take(s);
+            });
+        }, "join").start();
     }
 
     private void undo() {
@@ -297,7 +360,7 @@ public final class ImportActivity extends Activity {
         if (known > 0) text += " " + getString(R.string.copy_known, known);
         if (holes > 0) text += " " + getString(R.string.copy_holes, holes);
         say(text);
-        use.setVisibility(View.VISIBLE);
+        for (View v : new View[] {use, add, onto}) v.setVisibility(View.VISIBLE);
         android.util.Log.i("NewUI", "copied: " + text);
     }
 
@@ -446,7 +509,7 @@ public final class ImportActivity extends Activity {
     private void look(List<Uri> pictures) {
         if (pictures.isEmpty() || busy) return;
         busy = true;
-        use.setVisibility(View.GONE);
+        for (View v : new View[] {use, add, onto}) v.setVisibility(View.GONE);
         say(getString(R.string.copy_looking));
         new Thread(() -> {
             Store s = null;

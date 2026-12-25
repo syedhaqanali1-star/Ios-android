@@ -160,7 +160,7 @@
     <string name="copy_home">Copy my old home screen</string>
     <string name="copy_read">Your old home screen can be read directly.</string>
     <string name="copy_found">Found %1$d pages with %2$d apps, and %3$d in the dock.</string>
-    <string name="copy_use">Use this home screen</string>
+    <string name="copy_use">Use it for my whole home screen</string>
     <string name="copy_step1">1.  Take screenshots</string>
     <string name="copy_step1_how">Open your old home screen and take a screenshot of every page. Open each folder and take one of it too.</string>
     <string name="copy_open">Open my old home screen</string>
@@ -204,4 +204,15 @@
     <string name="copy_reading">Reading your old home screen\u2026 do not touch the screen</string>
     <string name="copy_exact_failed">Your old home screen could not be read. Try once more, or use screenshots.</string>
     <string name="copy_known">%1$d widgets come along: Android may ask to allow them.</string>
+    <string name="pages">Pages\u2026</string>
+    <string name="pages_of">Page %1$d of %2$d</string>
+    <string name="page_new">Add an empty page</string>
+    <string name="page_twin">Make a copy of this page</string>
+    <string name="page_copy">Copy an old home screen onto this page</string>
+    <string name="page_first">Make this the first page</string>
+    <string name="page_remove">Remove this page</string>
+    <string name="page_remove_sure">Remove this page and what is on it?</string>
+    <string name="copy_add">Add it as more pages, keep mine</string>
+    <string name="copy_onto">Only on the page I was on</string>
+    <string name="copy_onto_which">Which page of the old home screen?</string>
 </resources>

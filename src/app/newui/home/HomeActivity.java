@@ -1203,12 +1203,64 @@ public final class HomeActivity extends Activity {
     }
 
     private void options() {
-        ui.menu(getString(R.string.app_name), new CharSequence[] {getString(R.string.add_widget), getString(R.string.customize), getString(R.string.copy_home), getString(R.string.all_apps), getString(R.string.phone_settings)}, i -> {
+        ui.menu(getString(R.string.app_name), new CharSequence[] {getString(R.string.add_widget), getString(R.string.customize), getString(R.string.pages), getString(R.string.copy_home), getString(R.string.all_apps), getString(R.string.phone_settings)}, i -> {
             if (i == 0) addWidget();
             else if (i == 1) startActivity(new Intent(this, SettingsActivity.class));
-            else if (i == 2) startActivity(new Intent(this, ImportActivity.class));
-            else if (i == 3) slide(1);
+            else if (i == 2) pages();
+            else if (i == 3) copy();
+            else if (i == 4) slide(1);
             else ui.go(new Intent(Settings.ACTION_SETTINGS));
         });
+    }
+
+    private void copy() {
+        startActivity(new Intent(this, ImportActivity.class).putExtra("page", Math.max(0, pager.page - 1)));
+    }
+
+    /** What can be done with the page that shows; the others stay as they are. */
+    private void pages() {
+        int page = Math.max(0, Math.min(store.pages.size() - 1, pager.page - 1));
+        List<CharSequence> names = new ArrayList<>();
+        List<Runnable> does = new ArrayList<>();
+        names.add(getString(R.string.page_new));
+        does.add(() -> {
+            store.pages.add(page + 1, new Store.Item[store.places(0)]);
+            turned(page + 1);
+        });
+        names.add(getString(R.string.page_twin));
+        does.add(() -> {
+            store.pages.add(page + 1, store.twin(store.pages.get(page), id -> {
+                android.appwidget.AppWidgetProviderInfo i = widgets.info(id);
+                return i == null ? null : i.provider.flattenToString();
+            }));
+            bring();
+            turned(page + 1);
+        });
+        names.add(getString(R.string.page_copy));
+        does.add(this::copy);
+        if (page > 0) {
+            names.add(getString(R.string.page_first));
+            does.add(() -> {
+                store.pages.add(0, store.pages.remove(page));
+                turned(0);
+            });
+        }
+        if (store.pages.size() > 1) {
+            names.add(getString(R.string.page_remove));
+            does.add(() -> ui.menu(getString(R.string.page_remove_sure), new CharSequence[] {getString(R.string.page_remove), getString(R.string.cancel)}, i -> {
+                if (i != 0) return;
+                for (Store.Item it : store.pages.remove(page)) if (it != null && it.widget != 0) widgets.delete(it.widget);
+                turned(Math.min(page, store.pages.size() - 1));
+            }));
+        }
+        ui.menu(getString(R.string.pages_of, page + 1, store.pages.size()), names.toArray(new CharSequence[0]), i -> does.get(i).run());
+    }
+
+    private void turned(int page) {
+        boolean bare = Store.empty(store.pages.get(page));
+        if (!bare) store.save();  // which lets an empty last page go
+        show();
+        pager.page = Math.min(page, store.pages.size() - 1) + 1;
+        pager.stay();
     }
 }

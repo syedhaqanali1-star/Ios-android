@@ -65,11 +65,12 @@ adb shell input swipe 200 1500 950 1500 180; shot aurora-today 3; home; look; ta
 echo "== copy the old home screen"; adb push $OUT/old-home.png /sdcard/Pictures/old-home.png > /dev/null; adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null; sleep 5
 ID=$(adb shell content query --uri content://media/external/images/media --projection _id:_display_name | tr -d '\r' | grep old-home | sed -E 's/.*_id=([0-9]+).*/\1/' | head -1); echo "picture $ID"; adb logcat -c
 adb shell am start -a android.intent.action.SEND -t image/png -d content://media/external/images/media/$ID --grant-read-uri-permission -n "$PKG/.ImportActivity"
-for i in $(seq 20); do sleep 3; adb logcat -d -s NewUI | grep -q "copied:" && break; done; adb logcat -d -s NewUI | cut -c1-170 | tail -30; shot copy 2; tap "Use this home screen"; shot copied 6; top | grep -q HomeActivity; crashed
+for i in $(seq 20); do sleep 3; adb logcat -d -s NewUI | grep -q "copied:" && break; done; adb logcat -d -s NewUI | cut -c1-170 | tail -30; shot copy 2; tap "Use it for my whole home screen"; shot copied 6; top | grep -q HomeActivity; crashed
 adb shell am start -n "$PKG/.ImportActivity"; sleep 3; tap "Put back what I had"; shot back 5; [ -n "$(at Settings)" ]; crashed
 echo "== copy it exactly"; adb shell am start -n "$PKG/.ImportActivity"; sleep 4; adb logcat -c; tap "Copy everything"; sleep 2; adb shell settings put secure enabled_accessibility_services "$PKG/$PKG.CopyService"; adb shell settings put secure accessibility_enabled 1
-for i in $(seq 25); do sleep 3; adb logcat -d -s NewUI | grep -qE "copied:|was not read" && break; done; adb logcat -d -s NewUI | cut -c32-230 | tail -40; shot exact 2; echo "still on: $(adb shell settings get secure enabled_accessibility_services)"; tap "Use this home screen"; shot exact-home 9; crashed
+for i in $(seq 25); do sleep 3; adb logcat -d -s NewUI | grep -qE "copied:|was not read" && break; done; adb logcat -d -s NewUI | cut -c32-230 | tail -40; shot exact 2; echo "still on: $(adb shell settings get secure enabled_accessibility_services)"; tap "Use it for my whole home screen"; shot exact-home 9; crashed
 adb shell am start -n "$PKG/.ImportActivity"; sleep 3; tap "Put back what I had"; sleep 4; [ -n "$(at Settings)" ]; crashed
+echo "== pages"; hold; tap "Pages…"; shot pages 2; tap "Make a copy of this page"; shot page-twin 6; [ -n "$(at Settings)" ]; hold; tap "Pages…"; tap "Remove this page"; tap "Remove this page"; sleep 3; home; [ -n "$(at Settings)" ]; crashed
 echo "== sizes"; look; adb shell input swipe 540 1900 540 1300 400; sleep 2; tap "Columns 5"; tap "Rows 7"; tap "Icon size Small"; shot size-choice 1; adb shell input keyevent BACK; shot size-5x7 6; look; adb shell input swipe 540 1900 540 1300 400; sleep 2; tap "Columns 4"; tap "Rows 5"; tap "Icon size Large"; adb shell input keyevent BACK; shot size-4x5 6
 look; adb shell input swipe 540 1900 540 1300 400; sleep 2; tap "Rows 6"; tap "Icon size Medium"; adb shell input keyevent BACK; shot size-back 6; crashed
 echo "== at rest"; sleep 15; ticks() { adb shell "cat /proc/\$(pidof $PKG)/stat" | awk '{print $14+$15}'; }; a=$(ticks); sleep 30; b=$(ticks); echo "processor at rest: $((b-a)) hundredths of a second in 30 s"
@@ -84,6 +85,8 @@ echo "a monitor that is no desktop: asked for"; adb shell settings put global ov
 adb shell settings put global force_desktop_mode_on_external_displays 1; adb shell settings put global overlay_display_devices 1920x1080/160; sleep 14
 echo "on display: $(desk)"; [ "$(desk)" = "#3 " ]
 adb shell settings delete global overlay_display_devices; sleep 6; echo "unplugged: [$(desk)]"; [ -z "$(desk)" ]
+echo "== a desktop put into a window"; adb shell settings put global enable_freeform_support 1; adb logcat -c; adb shell am start --windowingMode 5 -n "$PKG/.DesktopActivity"; sleep 9; shot freed 1; adb logcat -d -s NewUI | cut -c32-200 | tail -5
+adb shell dumpsys activity activities | tr -d '\r' | grep -E "mode=.*DesktopActivity|DesktopActivity.*mode=|\* Task.*newui.*desktop" | head -4; adb shell settings delete global enable_freeform_support
 adb shell settings delete global force_desktop_mode_on_external_displays; home; crashed
 echo "== lock"; adb shell locksettings set-pin 1234; adb shell cmd notification allow_listener "$PKG/$PKG.Notes"; sleep 2
 adb shell cmd notification post -t Maya n1 '"See you at the game"'; adb shell cmd notification post -t Coach n2 '"Practice at 5"'

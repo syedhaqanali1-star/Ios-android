@@ -120,6 +120,8 @@
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="stateHidden|adjustResize">
+            <!-- Where it is put into a window all the same, one as large as the screen. -->
+            <layout android:defaultWidth="100%" android:defaultHeight="100%" android:gravity="center" android:minWidth="480dp" android:minHeight="320dp" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

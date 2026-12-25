@@ -24,6 +24,7 @@ import android.text.TextWatcher;
 import android.text.format.DateFormat;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -54,7 +55,9 @@ public final class DesktopActivity extends Activity {
     static DesktopActivity open;
     int shownOn;
     boolean shows, used;  // it is seen; the user has opened something from it
-    private boolean askedFull, panelOpen;
+    private boolean askedFull, wasFull, panelOpen;
+    private long asked;
+    private int tries;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable read = this::read;
@@ -127,10 +130,63 @@ public final class DesktopActivity extends Activity {
         super.onWindowFocusChanged(focus);
         if (!focus) return;
         bars();
-        if (isInMultiWindowMode() && !askedFull) {
-            askedFull = true;
-            fill();
+        insist();
+    }
+
+    @Override
+    public void onTopResumedActivityChanged(boolean top) {
+        super.onTopResumedActivityChanged(top);
+        if (top) insist();
+    }
+
+    @Override
+    public void onMultiWindowModeChanged(boolean many, android.content.res.Configuration now) {
+        super.onMultiWindowModeChanged(many, now);
+        full(!windowed());
+    }
+
+    /** Any move of the mouse, touch or key: from here on this screen has Android's attention, and may ask again. */
+    @Override
+    public void onUserInteraction() {
+        super.onUserInteraction();
+        insist();
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent e) {
+        insist();
+        return super.dispatchGenericMotionEvent(e);
+    }
+
+    /** In a window, with a frame, as DeX puts every app that opens. */
+    private boolean windowed() {
+        if (isInMultiWindowMode()) return true;
+        if (Build.VERSION.SDK_INT < 30) return false;
+        android.graphics.Rect is = getWindowManager().getCurrentWindowMetrics().getBounds(), may = getWindowManager().getMaximumWindowMetrics().getBounds();
+        return is.width() < may.width() - 8 || is.height() < may.height() - 8;
+    }
+
+    private void full(boolean on) {
+        if (on) wasFull = true;
+        bars();
+    }
+
+    /**
+     * Out of its window, onto the whole screen. Android grants that only to the app that has its
+     * attention, which just after the monitor was plugged in may still be with the phone: so it is
+     * asked again for a while, and with each touch of the mouse, until it has been granted once.
+     */
+    private void insist() {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (wasFull || Build.VERSION.SDK_INT < 34 && askedFull || now - asked < 700) return;
+        if (!windowed()) {
+            full(true);
+            return;
         }
+        asked = now;
+        askedFull = true;
+        fill();
+        if (++tries < 30) main.postDelayed(this::insist, 1500);
     }
 
     private void state() {
@@ -142,8 +198,11 @@ public final class DesktopActivity extends Activity {
     private void fill() {
         if (Build.VERSION.SDK_INT >= 34) {
             requestFullscreenMode(FULLSCREEN_MODE_REQUEST_ENTER, new android.os.OutcomeReceiver<Void, Throwable>() {
-                @Override public void onResult(Void done) { bars(); }
-                @Override public void onError(Throwable e) { again(); }
+                @Override public void onResult(Void done) {
+                    android.util.Log.i("NewUI", "the desktop has the whole screen");
+                    full(true);
+                }
+                @Override public void onError(Throwable e) { android.util.Log.i("NewUI", "not yet the whole screen: " + e.getMessage()); }
             });
         } else {
             again();
@@ -152,7 +211,7 @@ public final class DesktopActivity extends Activity {
 
     private void again() {
         try {
-            startActivity(new Intent(this, DesktopActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), Dex.full(shownOn));
+            startActivity(new Intent(this, DesktopActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), Dex.full(this, shownOn));
         } catch (RuntimeException e) {
             android.util.Log.w("NewUI", "stays a window", e);
         }
@@ -164,6 +223,9 @@ public final class DesktopActivity extends Activity {
             WindowInsetsController c = getWindow().getInsetsController();
             if (c == null) return;
             c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            if (Build.VERSION.SDK_INT >= 35) {  // while it is in a window, the picture goes on under the window's buttons
+                c.setSystemBarsAppearance(WindowInsetsController.APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND, WindowInsetsController.APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND);
+            }
             c.hide(WindowInsets.Type.systemBars());
         } else {
             getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
@@ -502,7 +564,10 @@ public final class DesktopActivity extends Activity {
             if (i == 0) panel(true);
             else if (i == 1) ui.go(new Intent(this, SettingsActivity.class));
             else if (i == 2) ui.go(new Intent(Settings.ACTION_SETTINGS));
-            else if (i == 3) fill();
+            else if (i == 3) {
+                fill();
+                bars();
+            }
             else {
                 Dex.leave(shownOn);
                 moveTaskToBack(true);

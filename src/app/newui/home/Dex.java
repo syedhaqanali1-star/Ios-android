@@ -96,7 +96,7 @@ final class Dex implements DisplayManager.DisplayListener {
     static void begin(Context c, int id) {
         if (one != null) one.left = -1;
         try {
-            c.startActivity(new Intent(c, DesktopActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), full(id));
+            c.startActivity(new Intent(c, DesktopActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), full(c, id));
         } catch (RuntimeException e) {
             Log.w("NewUI", "no desktop on this screen", e);
             android.widget.Toast.makeText(c, R.string.failed, android.widget.Toast.LENGTH_SHORT).show();
@@ -172,16 +172,23 @@ final class Dex implements DisplayManager.DisplayListener {
 
     private void start(int id) {
         try {
-            c.startActivity(new Intent(c, DesktopActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), full(id));
+            c.startActivity(new Intent(c, DesktopActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), full(c, id));
         } catch (RuntimeException e) {
             Log.w("NewUI", "no desktop on this screen", e);
         }
     }
 
     /** On a given screen, all of it: empty bounds say so to DeX, the windowing mode to Android. */
-    static Bundle full(int id) {
+    static Bundle full(Context c, int id) {
         ActivityOptions o = ActivityOptions.makeBasic();
-        o.setLaunchBounds(new Rect(0, 0, 0, 0));
+        Rect at = new Rect(0, 0, 0, 0);
+        if (android.os.Build.VERSION.SDK_INT >= 35) {  // there a window gets the size asked for: the screen's
+            Display d = c.getSystemService(DisplayManager.class).getDisplay(id);
+            android.util.DisplayMetrics m = new android.util.DisplayMetrics();
+            if (d != null) d.getRealMetrics(m);
+            at.set(0, 0, m.widthPixels, m.heightPixels);
+        }
+        o.setLaunchBounds(at);
         if (android.os.Build.VERSION.SDK_INT >= 26) o.setLaunchDisplayId(id);
         Bundle b = o.toBundle();
         b.putInt("android.activity.windowingMode", 1);  // WINDOWING_MODE_FULLSCREEN

@@ -174,6 +174,50 @@ final class Store {
         return 3 * columns;
     }
 
+    /** A page of another arrangement, on this one's grid; what finds no place there is added behind. */
+    Item[] adopt(Store from, int page) {
+        Item[] was = from.pages.get(page), now = new Item[places(0)];
+        List<Item> rest = new ArrayList<>();
+        for (int i = 0; i < was.length; i++) {
+            Item it = was[i];
+            if (it == null) continue;
+            if (it.w == from.columns) it.w = columns;
+            it.w = Math.min(it.w, columns);
+            it.h = Math.min(it.h, rows);
+            int k = Math.min(i / from.columns, rows - it.h) * columns + Math.min(i % from.columns, columns - it.w);
+            if (free(now, k, it.w, it.h, null)) now[k] = it;
+            else rest.add(it);
+        }
+        for (Item it : rest) {
+            for (int k = 0; k < now.length; k++) if (free(now, k, it.w, it.h, null)) {
+                now[k] = it;
+                it = null;
+                break;
+            }
+            if (it != null) left.add(it);
+        }
+        return now;
+    }
+
+    /** What adopt() had no place for: to be added once the page is in. */
+    final List<Item> left = new ArrayList<>();
+
+    /** The same page once more. A widget of another app cannot be shown twice under one number: it comes as a place for the same one. */
+    Item[] twin(Item[] page, java.util.function.IntFunction<String> provider) {
+        Item[] out = new Item[page.length];
+        for (int i = 0; i < page.length; i++) {
+            Item it = page[i];
+            if (it == null) continue;
+            if (it.large()) {
+                out[i] = new Item(it.widget != 0 ? "hole" : it.card, 0, it.w, it.h);
+                out[i].provider = it.widget != 0 ? provider.apply(it.widget) : it.provider;
+            } else {
+                out[i] = it.folder() ? new Item(it.name, it.apps) : new Item(it.apps.get(0));
+            }
+        }
+        return out;
+    }
+
     // ---- places ----
 
     /** What covers each place of a page. */
