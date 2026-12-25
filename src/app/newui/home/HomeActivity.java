@@ -159,6 +159,7 @@ public final class HomeActivity extends Activity {
 
     private void tick() {
         if (top != null) top.now();
+        if (inFront) offer();
     }
 
     @Override
@@ -197,12 +198,13 @@ public final class HomeActivity extends Activity {
             if (desk) Dex.begin(this, big.getDisplayId());
             else ui.go(new Intent(Settings.ACTION_HOME_SETTINGS));
             main.postDelayed(this::offer, 2500);
+            main.postDelayed(this::offer, 7000);
         });
         makeDefault.setVisibility(mine && !desk ? View.GONE : View.VISIBLE);
     }
 
     private final android.hardware.display.DisplayManager.DisplayListener screens = new android.hardware.display.DisplayManager.DisplayListener() {
-        @Override public void onDisplayAdded(int id) { main.postDelayed(HomeActivity.this::offer, 1200); }
+        @Override public void onDisplayAdded(int id) { for (int s : new int[] {1200, 6000, 12000, 20000}) main.postDelayed(HomeActivity.this::offer, s); }
         @Override public void onDisplayRemoved(int id) { main.postDelayed(HomeActivity.this::offer, 300); }
         @Override public void onDisplayChanged(int id) { }
     };
