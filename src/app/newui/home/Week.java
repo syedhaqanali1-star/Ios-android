@@ -215,6 +215,7 @@ final class Week {
             p.setShader(null);
             p.setColor(back);
             c.drawRoundRect(new RectF(0, 0, w, h), r, r, p);
+            p.setColor(0xFFFFFFFF);
             p.setShader(new LinearGradient(0, 0, w, 0, new int[] {0xFF5AA9FF, 0xFF63D8B8, 0xFFFFD25E, 0xFFFF8A4C}, null, Shader.TileMode.CLAMP));
             c.drawRoundRect(new RectF(from * (w - h), 0, Math.max(from * (w - h) + h, h + to * (w - h)), h), r, r, p);
         }

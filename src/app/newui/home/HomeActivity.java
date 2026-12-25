@@ -702,7 +702,7 @@ public final class HomeActivity extends Activity {
                 v.setImageDrawable(item.apps.get(i).icon.getConstantState().newDrawable(getResources()));
                 FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(small, small);
                 at.leftMargin = from + i % 2 * (small + gap);
-                at.topMargin = from + i / 2 * (small + gap);
+                at.topMargin = item.apps.size() < 3 ? (size - small) / 2 : from + i / 2 * (small + gap);
                 box.addView(v, at);
             }
             f.addView(box, new FrameLayout.LayoutParams(Ui.FULL, Ui.FULL));

@@ -254,6 +254,7 @@ final class Top {
     static void sign(Ui ui, boolean day, Canvas c, Paint p, int code, float x, float y, float r) {
         p.setStyle(Paint.Style.FILL);
         p.setShader(null);
+        p.setColor(0xFFFFFFFF);  // a paint's own transparency would fade the colours laid over it
         boolean moon = code == -1, sun = code == 0;
         int words = moon || sun ? 0 : Weather.words(code);
         if (moon || words == R.string.partly && !day) {
