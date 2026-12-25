@@ -42,6 +42,7 @@ echo "== carry an app onto another: a folder"
 A=$(at Calendar); B=$(at Clock); echo "Calendar $A to Clock $B"
 carry "$A" "$B"; sleep 3; shot folder-made 6; echo "Calendar now: [$(at Calendar)]"; [ -z "$(at Calendar)" ]
 echo "== weather"; tap "Tap to set your town"; adb shell input text "Boston,%sMA"; sleep 1; tap Find; sleep 5; dump; p=$(grep -E 'text="Boston  .*Massachusetts' build/u.xml | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2/' | awk '{print $1+60, $2+40}'); echo "Boston at $p"; adb exec-out screencap -p > $OUT/town.png; [ -n "$p" ]; adb shell input tap $p; shot weather 9
+for i in 1 2 3 4 5 6 7 8; do dump; ! grep -qE 'content-desc="Boston, -?[0-9]+°' build/u.xml || break; sleep 5; done; shot weather 1
 dump; grep -oE 'content-desc="Boston[^"]*"' build/u.xml; grep -qE 'content-desc="Boston, -?[0-9]+°' build/u.xml; crashed
 tap "Boston, .*"; shot week 3; [ -n "$(at Sunset)" ]; adb shell input keyevent BACK; sleep 2; crashed
 echo "== numbers on icons"; adb shell cmd notification allow_listener "$PKG/$PKG.Notes"; adb emu sms send 5551234 "Hello there"; adb emu sms send 5559876 "And hello"; adb emu gsm call 5551234; sleep 6; adb emu gsm cancel 5551234; sleep 8; adb shell dumpsys notification --noredact | grep -oE "NotificationRecord\([^ ]+ pkg=[^ ]+" | sort | uniq -c; shot numbers-home 1; adb shell input swipe 540 1500 540 500 250; sleep 3; shot numbers 2; home

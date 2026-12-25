@@ -90,7 +90,7 @@ final class Weather {
         p.edit().putLong("weather-tried", now).apply();
         new Thread(() -> {
             try {
-                JSONObject o = new JSONObject(get("https://api.open-meteo.com/v1/forecast?latitude=" + p.getString("lat", "0") + "&longitude=" + p.getString("lon", "0")
+                JSONObject o = new JSONObject(patiently("https://api.open-meteo.com/v1/forecast?latitude=" + p.getString("lat", "0") + "&longitude=" + p.getString("lon", "0")
                         + "&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m&hourly=temperature_2m,weather_code,is_day,precipitation_probability"
                         + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=7&timezone=auto"));
                 JSONObject is = o.getJSONObject("current"), day = o.getJSONObject("daily");
@@ -106,6 +106,18 @@ final class Weather {
             }
             new Handler(Looper.getMainLooper()).post(then);
         }, "weather").start();
+    }
+
+    /** Three times, as a first call on a weak connection often fails. */
+    private static String patiently(String url) throws IOException {
+        for (int left = 2; ; left--) {
+            try {
+                return get(url);
+            } catch (IOException e) {
+                if (left == 0) throw e;
+                android.os.SystemClock.sleep(2500);
+            }
+        }
     }
 
     private static String get(String url) throws IOException {
