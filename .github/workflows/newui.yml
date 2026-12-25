@@ -50,7 +50,7 @@ jobs:
           timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' ||
             { tail -40 emulator.log; exit 1; }
           sleep 15
-          scripts/test.sh
+          if git log -1 --format=%s | grep -q '\[window\]'; then scripts/window.sh; else scripts/test.sh; fi
       # The latest pictures of the app, on a branch of their own.
       - name: Keep the screenshots
         if: always()

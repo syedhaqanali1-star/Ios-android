@@ -93,9 +93,4 @@ echo "woken: $(top)"; shot lock 2; top | grep -q "$PKG/.LockActivity"; adb shell
 adb shell input swipe 540 1900 540 700 250; sleep 3; adb shell dumpsys trust | grep -q 'deviceLocked=1'; echo "locked after the swipe"
 adb shell input text 1234; adb shell input keyevent ENTER; sleep 5; adb shell dumpsys trust | grep -q 'deviceLocked=0'; if top | grep -q LockActivity; then exit 1; fi; echo "open after the PIN"
 adb shell locksettings clear --old 1234; crashed
-echo "== a desktop put into a window, as DeX does"; adb shell settings put global enable_freeform_support 1; adb root; sleep 4; adb wait-for-device; adb shell setprop sys.boot_completed 0; adb shell stop; sleep 4; adb shell start
-timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'; sleep 25; adb shell input keyevent 82; adb shell wm dismiss-keyguard; sleep 3; adb logcat -c
-adb shell am start --windowingMode 5 -n "$PKG/.DesktopActivity"; sleep 1; for i in 1 2 3 4 5 6 7; do adb shell dumpsys activity activities | tr -d '\r' | grep -m1 -oE "newui.home.desktop.*mode=[a-z]+"; sleep 1; done; shot freed 2; adb logcat -d -s NewUI | cut -c32-200 | tail -12
-adb shell dumpsys activity activities | tr -d '\r' | grep -m1 -E "newui.home.desktop.*mode=" | grep -q "mode=fullscreen"
-adb logcat -d -s NewUI | grep -q "has the whole screen"
 echo "all passed"
