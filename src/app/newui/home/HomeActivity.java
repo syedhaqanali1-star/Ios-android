@@ -55,7 +55,8 @@ import java.util.Set;
  * all apps a swipe up; the search a swipe down.
  */
 public final class HomeActivity extends Activity {
-    static final int ICON = 58;
+    /** How large an app's icon is; the user's choice, taken up as the home screen is made. */
+    static int ICON = 58;
 
     /** What is being carried, and where it was taken from. */
     private static final class Carried {
@@ -91,6 +92,7 @@ public final class HomeActivity extends Activity {
     private Rect bars = new Rect();
     private Carried carried;
     private long turnAt;
+    private final java.util.Set<Store.Item> asked = new java.util.HashSet<>();  // the copied widgets that were asked for
 
     private final LauncherApps.Callback changes = new LauncherApps.Callback() {
         @Override public void onPackageRemoved(String p, UserHandle u) { load(); }
@@ -107,13 +109,14 @@ public final class HomeActivity extends Activity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         look = Prefs.look(this);
+        ICON = Prefs.icon(this);
         ui = new Ui(this);
         getWindow().setBackgroundDrawable(new BitmapDrawable(getResources(), ui.picture));
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         if (Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false);
         inks(this, ui.t.over != 0xFFFFFFFF);
-        store = new Store(this, Prefs.columns(this));
+        store = new Store(this);
         setContentView(build());
         getSystemService(LauncherApps.class).registerCallback(changes, main);
         read();
@@ -224,7 +227,10 @@ public final class HomeActivity extends Activity {
     @SuppressWarnings("deprecation")
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (request == Widgets.BIND || request == Widgets.CONFIGURE) widgets.result(request, result);
+        if (request == Widgets.BIND || request == Widgets.CONFIGURE) {
+            widgets.result(request, result);
+            if (Prefs.of(this).getBoolean("bring", false)) main.postDelayed(this::next, 700);
+        }
     }
 
     private void close(boolean slowly) {
@@ -324,7 +330,7 @@ public final class HomeActivity extends Activity {
         veil.setVisibility(View.GONE);
         stage.addView(veil);
 
-        drawer = new Drawer(ui, Prefs.columns(this), new Drawer.Host() {
+        drawer = new Drawer(ui, Math.min(5, Prefs.columns(this)), new Drawer.Host() {
             @Override public void open(App app) { HomeActivity.this.open(app); }
             @Override public void hold(App app, View icon) {
                 Carried c = new Carried();
@@ -378,7 +384,7 @@ public final class HomeActivity extends Activity {
 
     private View page(int p) {
         FrameLayout page = new FrameLayout(this);
-        int side = ui.dp(10), w = (pager.getWidth() - 2 * side) / store.columns, h = pager.getHeight() / Store.ROWS;
+        int side = ui.dp(10), w = (pager.getWidth() - 2 * side) / store.columns, h = pager.getHeight() / store.rows;
         Store.Item[] items = store.pages.get(p);
         for (int i = 0; i < items.length; i++) {
             if (items[i] == null) continue;
@@ -478,7 +484,7 @@ public final class HomeActivity extends Activity {
         show();
     }
 
-    /** The widgets of a copied home screen that Android lets this one show without asking. */
+    /** The widgets of a copied home screen: at once where Android lets this one show them, else asked for one after the other. */
     private void bring() {
         boolean any = false;
         for (Store.Item[] page : store.pages) for (Store.Item i : page) {
@@ -488,9 +494,27 @@ public final class HomeActivity extends Activity {
             if (id == 0) continue;
             i.card = null;
             i.widget = id;
+            i.provider = null;
             any = true;
         }
         if (any) store.save();
+        if (Prefs.of(this).getBoolean("bring", false)) main.postDelayed(this::next, 900);
+    }
+
+    private void next() {
+        if (!inFront || isDestroyed() || widgets.busy()) return;
+        for (Store.Item[] page : store.pages) for (Store.Item i : page) {
+            if (i == null || !"hole".equals(i.card) || i.provider == null || asked.contains(i)) continue;
+            android.appwidget.AppWidgetProviderInfo known = widgets.find(i.provider);
+            if (known == null) continue;
+            asked.add(i);
+            widgets.add(known, id -> {
+                filled(i, null, id);
+                main.postDelayed(this::next, 500);
+            });
+            return;
+        }
+        Prefs.of(this).edit().remove("bring").apply();
     }
 
     /** Another search engine: its sign on the bar. */
@@ -500,11 +524,11 @@ public final class HomeActivity extends Activity {
     }
 
     private void addWidget() {
-        float w = (pager.getWidth() - 2f * ui.dp(10)) / store.columns, h = pager.getHeight() / (float) Store.ROWS;
+        float w = (pager.getWidth() - 2f * ui.dp(10)) / store.columns, h = pager.getHeight() / (float) store.rows;
         widgets.choose(getString(R.string.add_widget), kind -> {
             for (int k = 0; k < Top.KINDS.length; k++) if (Top.KINDS[k].equals(kind)) place(new Store.Item(kind, 0, Math.min(store.columns, Top.SIZES[k][0]), Top.SIZES[k][1]));
         }, i -> widgets.add(i, id -> {
-            int[] size = widgets.size(i, w, h, store.columns, Store.ROWS);
+            int[] size = widgets.size(i, w, h, store.columns, store.rows);
             place(new Store.Item(null, id, size[0], size[1]));
         }));
     }
@@ -536,7 +560,7 @@ public final class HomeActivity extends Activity {
 
         private float w() { return (pager.getWidth() - 2f * ui.dp(10)) / store.columns; }
 
-        private float h() { return pager.getHeight() / Store.ROWS; }
+        private float h() { return pager.getHeight() / store.rows; }
 
         private android.graphics.RectF box() {
             int[] a = new int[2], b = new int[2];
@@ -592,7 +616,7 @@ public final class HomeActivity extends Activity {
                 if (side == 0) { int right = col + w; col = Math.max(0, Math.min(right - 1, x)); w = right - col; }
                 if (side == 2) w = Math.max(1, Math.min(store.columns, x) - col);
                 if (side == 1) { int foot = line + h; line = Math.max(0, Math.min(foot - 1, y)); h = foot - line; }
-                if (side == 3) h = Math.max(1, Math.min(Store.ROWS, y) - line);
+                if (side == 3) h = Math.max(1, Math.min(store.rows, y) - line);
                 int to = line * store.columns + col;
                 Store.Item[] at = store.pages.get(page);
                 if ((w != item.w || h != item.h || to != place) && store.free(at, to, w, h, item)) {
@@ -621,7 +645,7 @@ public final class HomeActivity extends Activity {
         LinearLayout cell = ui.column();
         cell.setGravity(Gravity.CENTER);
         View icon = icon(item);
-        int size = Math.min(ui.dp(ICON), h - ui.dp(26));
+        int size = Math.min(Math.min(ui.dp(ICON), h - ui.dp(26)), (pager.getWidth() - 2 * ui.dp(10)) / store.columns - ui.dp(6));
         cell.addView(icon, Ui.at(size, size));
         if (Prefs.on(this, Prefs.LABELS)) {
             TextView name = ui.text(item.title(), 12, ui.t.over);
@@ -1028,7 +1052,7 @@ public final class HomeActivity extends Activity {
         int[] a = new int[2], b = new int[2];
         pager.getLocationInWindow(a);
         stage.getLocationInWindow(b);
-        int side = ui.dp(10), rows = Store.ROWS;
+        int side = ui.dp(10), rows = store.rows;
         float x = e.getX() + b[0] - a[0] - side, y = e.getY() + b[1] - a[1];
         float w = (pager.getWidth() - 2f * side) / store.columns, h = pager.getHeight() / (float) rows;
         if (c.item.large()) {

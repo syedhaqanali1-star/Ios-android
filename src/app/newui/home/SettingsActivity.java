@@ -133,7 +133,9 @@ public final class SettingsActivity extends Activity {
         g.addView(icons());
 
         g = group(all, R.string.home_screen);
-        choices(g, Prefs.COLUMNS, new String[] {"4", "5"}, new int[] {R.string.four, R.string.five});
+        sizes(g, R.string.columns, Prefs.COLUMNS, Prefs.columns(this), new int[] {4, 5, 6}, new String[] {"4", "5", "6"});
+        sizes(g, R.string.rows, Prefs.ROWS, Prefs.rows(this), new int[] {5, 6, 7, 8}, new String[] {"5", "6", "7", "8"});
+        sizes(g, R.string.icon_size, Prefs.SIZE, Prefs.icon(this), new int[] {50, 58, 66}, new String[] {getString(R.string.small), getString(R.string.medium), getString(R.string.big)});
         flip(g, R.drawable.ic_info, R.string.labels, Prefs.LABELS);
         row(g, R.drawable.ic_picture, R.string.copy_home, "", v -> startActivity(new Intent(this, ImportActivity.class)));
         {
@@ -238,11 +240,35 @@ public final class SettingsActivity extends Activity {
         });
     }
 
+    /** One of a few numbers, behind its name. */
+    private void sizes(LinearLayout g, int name, String key, int now, int[] values, String[] names) {
+        LinearLayout row = ui.row();
+        row.setPadding(ui.dp(18), ui.dp(9), ui.dp(12), ui.dp(9));
+        row.addView(ui.text(getString(name), 16, ui.t.ink), new LinearLayout.LayoutParams(0, Ui.WRAP, 1));
+        for (int i = 0; i < values.length; i++) {
+            int value = values[i];
+            boolean on = value == now;
+            TextView v = ui.text(names[i], 14, on ? (ui.t.light ? 0xFFFFFFFF : 0xFF10131A) : ui.t.ink);
+            if (on) v.setTypeface(ui.bold);
+            v.setContentDescription(getString(name) + " " + names[i]);
+            v.setGravity(Gravity.CENTER);
+            if (on) ui.lit(v, 19);
+            else ui.clear(v, 19);
+            ui.press(v);
+            v.setOnClickListener(x -> {
+                Prefs.of(this).edit().putInt(key, value).apply();
+                fill();
+            });
+            row.addView(v, Ui.at(ui.dp(names[i].length() > 2 ? 72 : 46), ui.dp(38), ui.dp(3), 0, ui.dp(3), 0));
+        }
+        g.addView(row);
+    }
+
     /** One of a few, side by side. */
     private void choices(LinearLayout g, String key, String[] values, int[] names) {
         LinearLayout row = ui.row();
         row.setPadding(ui.dp(10), ui.dp(14), ui.dp(10), ui.dp(12));
-        String now = key.equals(Prefs.COLUMNS) ? String.valueOf(Prefs.columns(this)) : Prefs.text(this, key);
+        String now = Prefs.text(this, key);
         for (int i = 0; i < values.length; i++) {
             String value = values[i];
             boolean on = value.equals(now);
@@ -253,12 +279,7 @@ public final class SettingsActivity extends Activity {
             else ui.clear(v, 20);
             ui.press(v);
             v.setOnClickListener(x -> {
-                if (key.equals(Prefs.COLUMNS)) {
-                    Prefs.of(this).edit().putInt(key, Integer.parseInt(value)).apply();
-                    fill();
-                } else {
-                    put(key, value);
-                }
+                put(key, value);
             });
             row.addView(v, new LinearLayout.LayoutParams(0, ui.dp(42), 1));
             ((LinearLayout.LayoutParams) v.getLayoutParams()).setMargins(ui.dp(3), 0, ui.dp(3), 0);

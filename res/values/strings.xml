@@ -186,4 +186,22 @@
     <string name="engine_how">Search for anything on that site, copy the link of the results and paste it here. What you searched for is taken out by itself.</string>
     <string name="engine_save">Add</string>
     <string name="engine_bad" formatted="false">No search was found in that link. Paste the link of a results page, or put %s where the search goes.</string>
+    <string name="columns">Columns</string>
+    <string name="rows">Rows</string>
+    <string name="icon_size">Icon size</string>
+    <string name="small">Small</string>
+    <string name="medium">Medium</string>
+    <string name="big">Large</string>
+    <string name="copy_service">New UI Home: copy my home screen</string>
+    <string name="copy_service_how">Reads your old home screen once, page by page, to copy its apps, folders and widgets with their places and sizes. It looks at the home screen only, keeps what it finds on this phone, and switches itself off when it is done.</string>
+    <string name="copy_exact">Copy everything exactly</string>
+    <string name="copy_exact_how">Reads your old home screen by itself: pages, folders, dock, and which widgets there are, with their places and sizes. In the list that opens, tap \u201CNew UI Home: copy my home screen\u201D and switch it on. It starts at once and switches itself off when it is done. Do not touch the screen meanwhile.</string>
+    <string name="copy_exact_go">Copy everything</string>
+    <string name="copy_grey">The switch is grey?</string>
+    <string name="copy_or">Or from screenshots, without widgets:</string>
+    <string name="copy_which">Which home screen?</string>
+    <string name="copy_switch">Switch on \u201CNew UI Home: copy my home screen\u201D</string>
+    <string name="copy_reading">Reading your old home screen\u2026 do not touch the screen</string>
+    <string name="copy_exact_failed">Your old home screen could not be read. Try once more, or use screenshots.</string>
+    <string name="copy_known">%1$d widgets come along: Android may ask to allow them.</string>
 </resources>

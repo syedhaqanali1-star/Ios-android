@@ -57,6 +57,11 @@ final class Widgets {
         }
     }
 
+    /** One is being added. */
+    boolean busy() {
+        return pending >= 0;
+    }
+
     AppWidgetProviderInfo info(int id) {
         return manager.getAppWidgetInfo(id);
     }

@@ -14,6 +14,15 @@ trap 'adb exec-out screencap -p > "$OUT/failed.png"; adb logcat -d | grep -A25 "
 
 # The home screen that was there before: what is to be copied later.
 adb shell input keyevent HOME; sleep 8; shot old-home 1
+carry() { set -- $1 $2; adb shell "input motionevent DOWN $1 $2; sleep 1.2; for i in 1 2 3 4 5 6 7 8; do input motionevent MOVE \$(($1+($3-$1)*i/8)) \$(($2+($4-$2)*i/8)); done; sleep 0.5; input motionevent UP $3 $4"; }
+# A folder and a widget on it, by hand.
+adb shell settings put secure long_press_timeout 400
+set +e; carry "$(at Gmail)" "$(at Photos)"; sleep 4
+adb shell input swipe 540 1100 540 1100 1500; sleep 3; p=$(at Widgets); echo "widgets at $p"; adb shell input tap $p; sleep 6; shot old-picker 1
+for i in 1 2 3 4 5 6 7 8; do p=$(dump; grep -E '(text|content-desc)="(Clock|Calendar)"' build/u.xml | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); [ -z "$p" ] || break; adb shell input swipe 540 1700 540 1100 300; sleep 2; done
+echo "app at $p"; adb shell input tap $p; sleep 4; shot old-app 1; dump; grep -oE '(content-desc|text)="[^"]*(×|by|wide)[^"]*"[^>]*bounds="[^"]*"' build/u.xml | sed -E 's/ (checkable|clickable).*bounds/ bounds/' | head
+p=$(grep -E 'WidgetHostView|WidgetCell|widget_preview' build/u.xml | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); echo "preview at $p"
+[ -z "$p" ] || carry "$p" "540 900"; sleep 6; shot old-full 1; adb shell input keyevent HOME; sleep 3; adb shell input keyevent HOME; sleep 2; shot old-full 1; set -e
 adb install -r build/newui.apk; adb logcat -c
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell am start -n "$PKG/.HomeActivity"; sleep 6; crashed; top | grep -q "$PKG/.HomeActivity"
@@ -58,6 +67,11 @@ ID=$(adb shell content query --uri content://media/external/images/media --proje
 adb shell am start -a android.intent.action.SEND -t image/png -d content://media/external/images/media/$ID --grant-read-uri-permission -n "$PKG/.ImportActivity"
 for i in $(seq 20); do sleep 3; adb logcat -d -s NewUI | grep -q "copied:" && break; done; adb logcat -d -s NewUI | cut -c1-170 | tail -30; shot copy 2; tap "Use this home screen"; shot copied 6; top | grep -q HomeActivity; crashed
 adb shell am start -n "$PKG/.ImportActivity"; sleep 3; tap "Put back what I had"; shot back 5; [ -n "$(at Settings)" ]; crashed
+echo "== copy it exactly"; adb shell am start -n "$PKG/.ImportActivity"; sleep 4; adb logcat -c; tap "Copy everything"; sleep 2; adb shell settings put secure enabled_accessibility_services "$PKG/$PKG.CopyService"; adb shell settings put secure accessibility_enabled 1
+for i in $(seq 25); do sleep 3; adb logcat -d -s NewUI | grep -qE "copied:|was not read" && break; done; adb logcat -d -s NewUI | cut -c32-230 | tail -40; shot exact 2; echo "still on: $(adb shell settings get secure enabled_accessibility_services)"; tap "Use this home screen"; shot exact-home 9; crashed
+adb shell am start -n "$PKG/.ImportActivity"; sleep 3; tap "Put back what I had"; sleep 4; [ -n "$(at Settings)" ]; crashed
+echo "== sizes"; look; adb shell input swipe 540 1900 540 1300 400; sleep 2; tap "Columns 5"; tap "Rows 7"; tap "Icon size Small"; shot size-choice 1; adb shell input keyevent BACK; shot size-5x7 6; look; adb shell input swipe 540 1900 540 1300 400; sleep 2; tap "Columns 4"; tap "Rows 5"; tap "Icon size Large"; adb shell input keyevent BACK; shot size-4x5 6
+look; adb shell input swipe 540 1900 540 1300 400; sleep 2; tap "Rows 6"; tap "Icon size Medium"; adb shell input keyevent BACK; shot size-back 6; crashed
 echo "== at rest"; sleep 15; ticks() { adb shell "cat /proc/\$(pidof $PKG)/stat" | awk '{print $14+$15}'; }; a=$(ticks); sleep 30; b=$(ticks); echo "processor at rest: $((b-a)) hundredths of a second in 30 s"
 echo "== desktop"; adb shell wm size 1920x1080; adb shell wm density 160; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 0; sleep 5
 adb shell am start -n "$PKG/.DesktopActivity"; shot desktop 6; tap "All apps"; shot desktop-apps 2; adb shell input text cam; sleep 2; adb shell input keyevent ENTER; sleep 4

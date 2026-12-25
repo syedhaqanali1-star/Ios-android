@@ -130,6 +130,17 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- Reads the old home screen once, where the user switches it on for that, and switches itself off. -->
+        <service
+            android:name=".CopyService"
+            android:exported="false"
+            android:label="@string/copy_service"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/copy" />
+        </service>
         <!-- Notifications and music, only where the user gives access in Android's settings. -->
         <service
             android:name=".Notes"

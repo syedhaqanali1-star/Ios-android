@@ -26,6 +26,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Process;
 import android.provider.OpenableColumns;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.ImageView;
@@ -95,6 +96,14 @@ public final class ImportActivity extends Activity {
         use.setVisibility(View.GONE);
         all.addView(use, Ui.at(Ui.FULL, ui.dp(52), 0, ui.dp(14), 0, 0));
 
+        LinearLayout exact = card(R.string.copy_exact, R.string.copy_exact_how);
+        exact.addView(button(R.string.copy_exact_go, true, this::exact), Ui.at(Ui.FULL, ui.dp(50), ui.dp(16), ui.dp(6), ui.dp(16), ui.dp(12)));
+        exact.addView(button(R.string.copy_grey, false, () -> ui.go(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)))),
+                Ui.at(Ui.FULL, ui.dp(46), ui.dp(16), 0, ui.dp(16), ui.dp(18)));
+        TextView or = ui.text(getString(R.string.copy_or), 14, ui.t.faint);
+        or.setPadding(ui.dp(16), ui.dp(22), ui.dp(16), 0);
+        all.addView(or);
+
         LinearLayout one = card(R.string.copy_step1, R.string.copy_step1_how);
         one.addView(button(R.string.copy_open, false, this::old), Ui.at(Ui.FULL, ui.dp(48), ui.dp(16), ui.dp(6), ui.dp(16), ui.dp(18)));
         LinearLayout two = card(R.string.copy_step2, R.string.copy_step2_how);
@@ -105,7 +114,49 @@ public final class ImportActivity extends Activity {
 
         List<Uri> shared = saved == null ? given(getIntent()) : new ArrayList<>();
         if (!shared.isEmpty()) look(shared);
-        else ask();
+        else if (CopyService.result == null) ask();
+    }
+
+    /** Back from reading the old home screen, with what was there. */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Store s = CopyService.result;
+        CopyService.result = null;
+        if (s != null) ready(s);
+        else if (CopyService.failed) say(getString(R.string.copy_exact_failed));
+        CopyService.failed = false;
+    }
+
+    /** Reads the old home screen through Android's accessibility, which sees what each widget is; switched on by the user, for this once. */
+    private void exact() {
+        List<ComponentName> all = launchers();
+        if (all.isEmpty()) {
+            ui.failed();
+            return;
+        }
+        CharSequence[] names = new CharSequence[all.size()];
+        for (int i = 0; i < names.length; i++) names[i] = label(all.get(i));
+        if (names.length == 1) exact(all.get(0));
+        else ui.menu(getString(R.string.copy_which), names, i -> exact(all.get(i)));
+    }
+
+    private void exact(ComponentName c) {
+        CopyService.wanted = c;
+        if (CopyService.on != null) {
+            CopyService.on.begin();
+            return;
+        }
+        Toast.makeText(this, R.string.copy_switch, Toast.LENGTH_LONG).show();
+        ui.go(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+    }
+
+    private CharSequence label(ComponentName c) {
+        try {
+            return getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(c.getPackageName(), 0));
+        } catch (PackageManager.NameNotFoundException e) {
+            return c.getPackageName();
+        }
     }
 
     private TextView button(int name, boolean lit, Runnable go) {
@@ -159,11 +210,7 @@ public final class ImportActivity extends Activity {
         }
         CharSequence[] names = new CharSequence[all.size()];
         for (int i = 0; i < names.length; i++) {
-            try {
-                names[i] = getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(all.get(i).getPackageName(), 0));
-            } catch (PackageManager.NameNotFoundException e) {
-                names[i] = all.get(i).getPackageName();
-            }
+            names[i] = label(all.get(i));
         }
         if (names.length == 1) open(all.get(0));
         else ui.menu(getString(R.string.copy_open), names, i -> open(all.get(i)));
@@ -212,8 +259,8 @@ public final class ImportActivity extends Activity {
     private void apply() {
         if (plan == null) return;
         SharedPreferences p = Prefs.of(this);
-        if (!p.contains("layout-before")) p.edit().putString("layout-before", p.getString(Prefs.LAYOUT, "")).putString("dock-before", p.getString(Prefs.DOCK, "[]")).putInt("columns-before", Prefs.columns(this)).commit();
-        p.edit().putInt(Prefs.COLUMNS, plan.columns).putInt("grid", Store.NOW).putLong("arranged", System.currentTimeMillis()).commit();
+        if (!p.contains("layout-before")) p.edit().putString("layout-before", p.getString(Prefs.LAYOUT, "")).putString("dock-before", p.getString(Prefs.DOCK, "[]")).putInt("columns-before", Prefs.columns(this)).putInt("rows-before", Prefs.rows(this)).putInt("layout-columns-before", p.getInt("layout-columns", Prefs.columns(this))).commit();
+        p.edit().putInt(Prefs.COLUMNS, plan.columns).putInt(Prefs.ROWS, plan.rows).putBoolean("bring", true).putInt("grid", Store.NOW).putLong("arranged", System.currentTimeMillis()).commit();
         plan.save();
         Toast.makeText(this, R.string.copy_done, Toast.LENGTH_SHORT).show();
         home();
@@ -222,10 +269,10 @@ public final class ImportActivity extends Activity {
     private void undo() {
         SharedPreferences p = Prefs.of(this);
         String was = p.getString("layout-before", "");
-        SharedPreferences.Editor e = p.edit().putString(Prefs.DOCK, p.getString("dock-before", "[]")).putInt(Prefs.COLUMNS, p.getInt("columns-before", 4)).putLong("arranged", System.currentTimeMillis());
+        SharedPreferences.Editor e = p.edit().putString(Prefs.DOCK, p.getString("dock-before", "[]")).putInt(Prefs.COLUMNS, p.getInt("columns-before", 4)).putInt(Prefs.ROWS, p.getInt("rows-before", 6)).putInt("layout-columns", p.getInt("layout-columns-before", 4)).remove("bring").putLong("arranged", System.currentTimeMillis());
         if (was.isEmpty()) e.remove(Prefs.LAYOUT);
         else e.putString(Prefs.LAYOUT, was);
-        e.remove("layout-before").remove("dock-before").remove("columns-before").commit();
+        e.remove("layout-before").remove("dock-before").remove("columns-before").remove("rows-before").remove("layout-columns-before").commit();
         Toast.makeText(this, R.string.copy_back, Toast.LENGTH_SHORT).show();
         home();
     }
@@ -239,13 +286,15 @@ public final class ImportActivity extends Activity {
         if (isDestroyed()) return;
         busy = false;
         plan = s;
-        int n = 0, holes = 0;
+        int n = 0, holes = 0, known = 0;
         for (Store.Item[] page : s.pages) for (Store.Item i : page) {
             if (i == null) continue;
             n += i.apps.size();
-            if (i.large()) holes++;
+            if (i.large() && i.provider == null) holes++;
+            if (i.large() && i.provider != null) known++;
         }
         String text = getString(R.string.copy_found, s.pages.size(), n, s.dock.size());
+        if (known > 0) text += " " + getString(R.string.copy_known, known);
         if (holes > 0) text += " " + getString(R.string.copy_holes, holes);
         say(text);
         use.setVisibility(View.VISIBLE);
@@ -302,15 +351,18 @@ public final class ImportActivity extends Activity {
         }
         Map<Integer, Store.Item> folders = new HashMap<>();
         List<Object[]> rows = new ArrayList<>();
-        int wide = 0;
+        int wide = 0, high = 0;
         while (q.moveToNext()) {
             int type = at(q, "itemType", -1), in = at(q, "container", -1);
             Object[] r = {at(q, "_id", -1), type, in, at(q, "screen", 0), at(q, "cellX", 0), at(q, "cellY", 0), at(q, "spanX", 1), at(q, "spanY", 1), word(q, "intent"), word(q, "title"), word(q, "appWidgetProvider")};
             rows.add(r);
-            if (in == -100) wide = Math.max(wide, (int) r[4] + Math.max(1, (int) r[6]));
+            if (in == -100) {
+                wide = Math.max(wide, (int) r[4] + Math.max(1, (int) r[6]));
+                high = Math.max(high, (int) r[5] + Math.max(1, (int) r[7]));
+            }
         }
         if (wide == 0) return null;
-        Store s = new Store(this, wide > 4 ? 5 : 4);
+        Store s = new Store(this, Math.max(4, Math.min(6, wide)), Math.max(5, Math.min(8, high)));
         java.util.TreeMap<Integer, Integer> pages = new java.util.TreeMap<>();
         for (Object[] r : rows) if ((int) r[2] == -100) pages.put((int) r[3], 0);
         int n = 0;
@@ -326,7 +378,7 @@ public final class ImportActivity extends Activity {
                 item = new Store.Item(r[9] == null || ((String) r[9]).isEmpty() ? getString(R.string.apps) : (String) r[9], new ArrayList<>());
                 folders.put((int) r[0], item);
             } else if (type == 4 || type == 5) {
-                item = new Store.Item("hole", 0, Math.min(s.columns, Math.max(1, (int) r[6])), Math.min(Store.ROWS, Math.max(1, (int) r[7])));
+                item = new Store.Item("hole", 0, Math.min(s.columns, Math.max(1, (int) r[6])), Math.min(s.rows, Math.max(1, (int) r[7])));
                 item.provider = (String) r[10];
             } else if (r[8] != null) {
                 App a = null;
@@ -490,7 +542,7 @@ public final class ImportActivity extends Activity {
         for (Seen s : all) (docked && s.dock.isEmpty() && s.page.size() > 1 ? folders : pages).add(s);
 
         int columns = columns(pages);
-        Store out = new Store(this, columns > 4 ? 5 : 4);
+        Store out = new Store(this, Math.max(4, Math.min(6, columns)), 6);
         Set<App> used = new HashSet<>();
         List<Match.Hit> dock = new ArrayList<>();
         int dockW = 1;
@@ -503,7 +555,7 @@ public final class ImportActivity extends Activity {
         List<Store.Item> rest = new ArrayList<>();
         for (Seen s : pages) {
             Store.Item[] page = new Store.Item[out.places(out.pages.size())];
-            float[] lines = lines(s);
+            float[] lines = lines(s, out.rows);
             int last = -1;
             for (Match.Hit t : s.page) {
                 int col = Math.max(0, Math.min(out.columns - 1, Math.round((t.x / s.w - 0.5f) * columns / 0.93f + (columns - 1) / 2f)));
@@ -552,7 +604,7 @@ public final class ImportActivity extends Activity {
     }
 
     /** The heights at which icons lie, each with the row it means. */
-    private static float[] lines(Seen s) {
+    private static float[] lines(Seen s, int rows) {
         List<Float> ys = new ArrayList<>();
         s.page.sort((a, b) -> Float.compare(a.y, b.y));
         for (Match.Hit t : s.page) if (ys.isEmpty() || t.y - ys.get(ys.size() - 1) > t.size * 0.5f) ys.add(t.y);
@@ -562,8 +614,8 @@ public final class ImportActivity extends Activity {
         int before = -1;
         for (int i = 0; i < ys.size(); i++) {
             int line = Math.round((ys.get(i) - s.h * 0.045f - step / 2) / step);
-            line = Math.max(before + 1, Math.min(Store.ROWS - ys.size() + i, line));
-            before = Math.min(Store.ROWS - 1, line);
+            line = Math.max(before + 1, Math.min(rows - ys.size() + i, line));
+            before = Math.min(rows - 1, line);
             out[2 * i] = ys.get(i);
             out[2 * i + 1] = before;
         }

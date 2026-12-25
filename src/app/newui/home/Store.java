@@ -17,7 +17,7 @@ import java.util.Set;
 
 /** What lies where on the home screen: apps and folders in the places of the pages, and in the dock. */
 final class Store {
-    static final int DOCK = 5, ROWS = 6, NOW = 2;
+    static final int DOCK = 5, NOW = 2;
 
     /** An app; a folder of apps where there is a name; one of this app's cards; or a widget of another app. The last two may take several places. */
     static final class Item {
@@ -61,17 +61,22 @@ final class Store {
     }
 
     private final Context c;
-    final int columns;
+    final int columns, rows;
     final List<Item[]> pages = new ArrayList<>();
     final List<Item> dock = new ArrayList<>();
 
-    Store(Context c, int columns) {
+    Store(Context c) {
+        this(c, Prefs.columns(c), Prefs.rows(c));
+    }
+
+    Store(Context c, int columns, int rows) {
+        this.rows = rows;
         this.c = c;
         this.columns = columns;
     }
 
     int places(int page) {
-        return columns * ROWS;
+        return columns * rows;
     }
 
     void load(List<App> apps) {
@@ -86,21 +91,33 @@ final class Store {
         for (App a : apps) by.put(a.id(), a);
         try {
             JSONArray all = new JSONArray(saved);
+            int was = Prefs.of(c).getInt("layout-columns", columns);
             for (int p = 0; p < all.length(); p++) {
                 JSONObject page = all.getJSONObject(p);
                 Item[] at = new Item[places(p)];
                 List<Item> rest = new ArrayList<>();
+                Map<Item, Integer> wanted = new HashMap<>();
                 for (java.util.Iterator<String> i = page.keys(); i.hasNext();) {
                     String key = i.next();
                     Item item = read(page.getJSONObject(key), by);
                     if (item == null) continue;
                     int k = Integer.parseInt(key);
+                    if (was != columns) {  // the same row and column of a wider or narrower page
+                        if (item.w == was) item.w = columns;
+                        k = k % was < columns ? k / was * columns + k % was : places(p);
+                    }
                     item.w = Math.min(item.w, columns);
+                    item.h = Math.min(item.h, rows);
+                    wanted.put(item, k);
                     if (free(at, k, item.w, item.h, null)) at[k] = item;
                     else rest.add(item);  // there are fewer places than there were
                 }
                 pages.add(at);
-                for (Item item : rest) add(item);
+                rest.sort((a, b) -> Boolean.compare(b.large(), a.large()));
+                for (Item item : rest) {  // a bar at the foot stays at the foot
+                    int k = wanted.get(item), to = Math.min(k / columns, rows - item.h) * columns + Math.min(k % columns, columns - item.w);
+                    if (!item.large() || !lay(p, to, item)) add(item);
+                }
             }
             JSONArray d = new JSONArray(Prefs.of(c).getString(Prefs.DOCK, "[]"));
             for (int i = 0; i < d.length() && dock.size() < DOCK; i++) {
@@ -153,7 +170,7 @@ final class Store {
         at[columns] = new Item("keys", 0, columns, 1);
         at[2 * columns] = new Item("weather", 0, columns - 2, 1);
         at[3 * columns - 2] = new Item("battery", 0, 2, 1);
-        at[(ROWS - 1) * columns] = new Item("search", 0, columns, 1);
+        at[(rows - 1) * columns] = new Item("search", 0, columns, 1);
         return 3 * columns;
     }
 
@@ -219,9 +236,9 @@ final class Store {
         return best >= 0;
     }
 
-    private static Item read(JSONObject o, Map<String, App> by) throws JSONException {
+    private Item read(JSONObject o, Map<String, App> by) throws JSONException {
         if (o.has("card") || o.has("widget")) {
-            Item i = new Item(o.has("card") ? o.getString("card") : null, o.optInt("widget"), Math.max(1, o.optInt("w", 1)), Math.max(1, Math.min(ROWS, o.optInt("h", 1))));
+            Item i = new Item(o.has("card") ? o.getString("card") : null, o.optInt("widget"), Math.max(1, o.optInt("w", 1)), Math.max(1, o.optInt("h", 1)));
             i.provider = o.has("provider") ? o.getString("provider") : null;
             return i;
         }
@@ -266,7 +283,7 @@ final class Store {
                 all.put(o);
             }
             for (Item item : dock) d.put(write(item));
-            Prefs.of(c).edit().putString(Prefs.LAYOUT, all.toString()).putString(Prefs.DOCK, d.toString()).apply();
+            Prefs.of(c).edit().putString(Prefs.LAYOUT, all.toString()).putString(Prefs.DOCK, d.toString()).putInt("layout-columns", columns).apply();
         } catch (JSONException e) {
             android.util.Log.w("NewUI", "the layout was not saved", e);
         }
@@ -312,7 +329,7 @@ final class Store {
         pages.add(new Item[places(0)]);
         Item[] first = pages.get(0);
         String[] wanted = {"gallery", "photos", "calendar", "clock", "settings", "play store", "youtube", "maps", "gmail", "whatsapp", "instagram", "weather", "notes", "music", "files"};
-        int from = cards(first), n = 0, full = (Prefs.cards(c) ? 2 : 3) * columns;
+        int from = cards(first), n = 0, full = (Prefs.cards(c) ? rows - 4 : rows - 3) * columns;
         for (String w : wanted) {
             for (App a : apps) {
                 if (n < full && !used.contains(a) && a.key.contains(w)) {
