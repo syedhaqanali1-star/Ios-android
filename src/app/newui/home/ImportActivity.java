@@ -105,6 +105,7 @@ public final class ImportActivity extends Activity {
         all.addView(onto, Ui.at(Ui.FULL, ui.dp(50), 0, ui.dp(10), 0, 0));
         if (getIntent().hasExtra("page")) page = getIntent().getIntExtra("page", 0);
 
+        if (Prefs.of(this).contains("layout-before")) all.addView(button(R.string.copy_undo, false, this::undo), Ui.at(Ui.FULL, ui.dp(48), 0, ui.dp(18), 0, 0));
         LinearLayout exact = card(R.string.copy_exact, R.string.copy_exact_how);
         exact.addView(button(R.string.copy_exact_go, true, this::exact), Ui.at(Ui.FULL, ui.dp(50), ui.dp(16), ui.dp(6), ui.dp(16), ui.dp(12)));
         exact.addView(button(R.string.copy_grey, false, () -> ui.go(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)))),
@@ -120,7 +121,6 @@ public final class ImportActivity extends Activity {
         one.addView(button(R.string.copy_open, false, this::old), Ui.at(Ui.FULL, ui.dp(48), ui.dp(16), ui.dp(6), ui.dp(16), ui.dp(18)));
         LinearLayout two = card(R.string.copy_step2, R.string.copy_step2_how);
         two.addView(button(R.string.copy_pick, false, this::pick), Ui.at(Ui.FULL, ui.dp(48), ui.dp(16), ui.dp(6), ui.dp(16), ui.dp(18)));
-        if (Prefs.of(this).contains("layout-before")) all.addView(button(R.string.copy_undo, false, this::undo), Ui.at(Ui.FULL, ui.dp(48), 0, ui.dp(18), 0, 0));
         scroll.addView(all);
         setContentView(scroll);
 
