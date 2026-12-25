@@ -369,6 +369,14 @@ final class Store {
 
     /** The first arrangement: the apps most phones are used for, folders of the rest by kind. */
     private void fresh(List<App> apps) {
+        Store own = Plan.own(c, apps);
+        if (own != null && own.columns == columns && own.rows == rows) {
+            pages.addAll(own.pages);
+            dock.addAll(own.dock);
+            Prefs.of(c).edit().putInt("grid", NOW).putBoolean("bring", true).apply();
+            save();
+            return;
+        }
         for (App a : Apps.basics(c, apps)) dock.add(new Item(a));
         Prefs.of(c).edit().putInt("grid", NOW).apply();
         Set<App> used = new HashSet<>();

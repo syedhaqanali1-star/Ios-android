@@ -230,4 +230,11 @@
     <string name="week">7 days</string>
     <string name="weather_from">Weather by Open-Meteo.com</string>
     <string name="change_town">Change town</string>
+    <string name="icons_phone">Phone\'s own</string>
+    <string name="file_save">Save my home screen as a file</string>
+    <string name="file_saved">Saved</string>
+    <string name="file_open">Open a home screen file</string>
+    <string name="file_how">A file saved with \u201CSave my home screen as a file\u201D, or one you were given. It also becomes what \u201CArrange apps again\u201D goes back to.</string>
+    <string name="file_pick">Choose the file</string>
+    <string name="file_bad">There is no home screen in this file.</string>
 </resources>

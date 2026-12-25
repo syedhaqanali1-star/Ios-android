@@ -28,7 +28,7 @@ final class Apps {
         try {
             for (LauncherActivityInfo info : c.getSystemService(LauncherApps.class).getActivityList(null, Process.myUserHandle())) {
                 if (c.getPackageName().equals(info.getComponentName().getPackageName())) continue;
-                App app = new App(String.valueOf(info.getLabel()), Icons.make(c, icon(c, info), size, style, tint), info.getComponentName());
+                App app = new App(String.valueOf(info.getLabel()), Icons.make(c, Prefs.PHONE.equals(style) ? themed(c, info) : icon(c, info), size, style, tint), info.getComponentName());
                 app.installed = info.getFirstInstallTime();
                 app.group = App.group(info.getApplicationInfo(), app.name);
                 found.add(app);
@@ -56,6 +56,20 @@ final class Apps {
             // The service's icon will do.
         }
         return own != null ? own : info.getIcon(0);
+    }
+
+    /** The icon as the phone's own home screen shows it. Samsung's dresses icons in the theme and says how through a call of its own. */
+    private static Drawable themed(Context c, LauncherActivityInfo info) {
+        PackageManager pm = c.getPackageManager();
+        for (String name : new String[] {"semGetActivityIconForIconTray", "getActivityIconForIconTray"}) {
+            try {
+                Object d = pm.getClass().getMethod(name, android.content.ComponentName.class, int.class).invoke(pm, info.getComponentName(), 1);
+                if (d instanceof Drawable) return (Drawable) d;
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                // Not this phone, or not this version.
+            }
+        }
+        return info.getIcon(DisplayMetrics.DENSITY_XXHIGH);
     }
 
     /** Phone, messages, browser and camera: whichever of the apps the user has for them. */

@@ -26,6 +26,13 @@ final class Icons {
 
     static Drawable make(Context context, Drawable own, int size, String style, int accent) {
         Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        if (Prefs.PHONE.equals(style)) {  // as the phone's own home screen has it, with its shape and its theme
+            if (own != null) {
+                own.setBounds(0, 0, size, size);
+                own.draw(new Canvas(out));
+            }
+            return new BitmapDrawable(context.getResources(), out);
+        }
         Bitmap face = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(face), o = new Canvas(out);
         RectF all = new RectF(0, 0, size, size);

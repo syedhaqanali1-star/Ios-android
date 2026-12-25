@@ -40,7 +40,7 @@ import java.io.IOException;
 
 /** The settings, on the same glass they change. */
 public final class SettingsActivity extends Activity {
-    private static final int PICK = 1, PEOPLE = 2;
+    private static final int PICK = 1, PEOPLE = 2, SAVE = 3;
     private Ui ui;
     private ScrollView scroll;
     private float edgeX = -1, edgeY;
@@ -151,6 +151,7 @@ public final class SettingsActivity extends Activity {
         row(g, R.drawable.ic_search, R.string.engine, Engines.now(this).name, v -> Search.pick(ui, this::fill));
         boolean notes = "notes".equals(Prefs.text(this, Prefs.PULL));
         row(g, R.drawable.ic_search, R.string.swipe_down, getString(notes ? R.string.pull_notes : R.string.pull_search), v -> put(Prefs.PULL, notes ? "search" : "notes"));
+        row(g, R.drawable.ic_home, R.string.file_save, "", v -> save());
         java.util.Set<String> gone = Prefs.hidden(this);
         if (!gone.isEmpty()) row(g, R.drawable.ic_lock, R.string.hidden, String.valueOf(gone.size()), v -> {
             List<String> ids = new ArrayList<>(gone);
@@ -168,6 +169,7 @@ public final class SettingsActivity extends Activity {
             });
         });
         row(g, R.drawable.ic_apps, R.string.arrange, "", v -> ui.menu(getString(R.string.arrange_sure), new CharSequence[] {getString(R.string.arrange_yes), getString(R.string.cancel)}, i -> {
+            if (i == 0) Plan.grid(this);
             if (i == 0) Prefs.of(this).edit().remove(Prefs.LAYOUT).remove(Prefs.DOCK).putInt(Prefs.COLUMNS, Prefs.columns(this)).putLong("arranged", System.currentTimeMillis()).commit();
             if (i == 0) Toast.makeText(this, R.string.arranged, Toast.LENGTH_SHORT).show();
         }));
@@ -360,8 +362,8 @@ public final class SettingsActivity extends Activity {
         LinearLayout row = ui.row();
         row.setGravity(Gravity.CENTER);
         row.setPadding(ui.dp(4), ui.dp(16), ui.dp(4), ui.dp(16));
-        String[] all = {Prefs.NIGHT, Prefs.GLASS, Prefs.ORIGINAL, Prefs.LINE, Prefs.BUBBLE};
-        int[] names = {R.string.icons_night, R.string.icons_glass, R.string.original, R.string.line, R.string.bubble};
+        String[] all = {Prefs.NIGHT, Prefs.PHONE, Prefs.GLASS, Prefs.ORIGINAL, Prefs.LINE, Prefs.BUBBLE};
+        int[] names = {R.string.icons_night, R.string.icons_phone, R.string.icons_glass, R.string.original, R.string.line, R.string.bubble};
         String now = Prefs.text(this, Prefs.ICONS);
         for (int i = 0; i < all.length; i++) {
             String style = all[i];
@@ -398,6 +400,32 @@ public final class SettingsActivity extends Activity {
         }, "wallpaper").start();
     }
 
+    /** The arrangement as a file, to keep or to open on another phone. */
+    @SuppressWarnings("deprecation")
+    private void save() {
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, "My home screen.json"), SAVE);
+        } catch (RuntimeException e) {
+            ui.failed();
+        }
+    }
+
+    private void save(Uri to) {
+        new Thread(() -> {
+            boolean ok = false;
+            try (java.io.OutputStream out = getContentResolver().openOutputStream(to)) {
+                Store s = new Store(this);
+                s.load(Apps.read(this, 48, Prefs.ORIGINAL, 0));
+                out.write(Plan.write(this, s).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                ok = true;
+            } catch (IOException | org.json.JSONException | RuntimeException e) {
+                android.util.Log.w("NewUI", "the file was not written", e);
+            }
+            int said = ok ? R.string.file_saved : R.string.failed;
+            runOnUiThread(() -> Toast.makeText(this, said, Toast.LENGTH_SHORT).show());
+        }, "save").start();
+    }
+
     @SuppressWarnings("deprecation")
     private void pick() {
         try {
@@ -410,6 +438,7 @@ public final class SettingsActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == SAVE && result == RESULT_OK && data != null && data.getData() != null) save(data.getData());
         if (request != PICK || result != RESULT_OK || data == null || data.getData() == null) return;
         Uri from = data.getData();
         android.util.DisplayMetrics m = new android.util.DisplayMetrics();

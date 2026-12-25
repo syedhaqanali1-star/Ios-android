@@ -49,12 +49,13 @@ import java.util.Set;
  * other apps, and then the apps are found in pictures the user took of it.
  */
 public final class ImportActivity extends Activity {
-    private static final int PICK = 1, SIDE = 96;
+    private static final int PICK = 1, OPEN = 2, SIDE = 96;
     private Ui ui;
     private LinearLayout all;
     private static int page;  // the one that showed as this was opened; kept while the old home screen is read
     private TextView said, use, add, onto;
-    private Store plan;
+    private Store plan, filed;
+    private String file;
     private boolean busy;
 
     @Override
@@ -112,6 +113,9 @@ public final class ImportActivity extends Activity {
         or.setPadding(ui.dp(16), ui.dp(22), ui.dp(16), 0);
         all.addView(or);
 
+        LinearLayout kept = card(R.string.file_open, R.string.file_how);
+        kept.addView(button(R.string.file_pick, false, this::pickFile), Ui.at(Ui.FULL, ui.dp(48), ui.dp(16), ui.dp(6), ui.dp(16), ui.dp(18)));
+
         LinearLayout one = card(R.string.copy_step1, R.string.copy_step1_how);
         one.addView(button(R.string.copy_open, false, this::old), Ui.at(Ui.FULL, ui.dp(48), ui.dp(16), ui.dp(6), ui.dp(16), ui.dp(18)));
         LinearLayout two = card(R.string.copy_step2, R.string.copy_step2_how);
@@ -121,7 +125,9 @@ public final class ImportActivity extends Activity {
         setContentView(scroll);
 
         List<Uri> shared = saved == null ? given(getIntent()) : new ArrayList<>();
-        if (!shared.isEmpty()) look(shared);
+        String type = String.valueOf(getIntent().getType());
+        if (!shared.isEmpty() && (Intent.ACTION_VIEW.equals(getIntent().getAction()) || !type.startsWith("image/"))) file(shared.get(0));
+        else if (!shared.isEmpty()) look(shared);
         else if (CopyService.result == null) ask();
     }
 
@@ -229,6 +235,43 @@ public final class ImportActivity extends Activity {
     }
 
     @SuppressWarnings("deprecation")
+    private void pickFile() {
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), OPEN);
+        } catch (RuntimeException e) {
+            ui.failed();
+        }
+    }
+
+    private void file(Uri from) {
+        if (busy) return;
+        busy = true;
+        new Thread(() -> {
+            Store s = null;
+            String text = null;
+            try (java.io.InputStream in = getContentResolver().openInputStream(from)) {
+                text = Plan.text(in);
+                s = Plan.read(this, text, apps());
+            } catch (IOException | org.json.JSONException | RuntimeException e) {
+                android.util.Log.w("NewUI", "no home screen in this file", e);
+            }
+            Store got = s;
+            String is = text;
+            runOnUiThread(() -> {
+                busy = false;
+                if (isDestroyed()) return;
+                if (got == null) {
+                    say(getString(R.string.file_bad));
+                    return;
+                }
+                file = is;
+                filed = got;
+                ready(got);
+            });
+        }, "file").start();
+    }
+
+    @SuppressWarnings("deprecation")
     private void pick() {
         try {
             startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), PICK);
@@ -241,6 +284,7 @@ public final class ImportActivity extends Activity {
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request == PICK && result == RESULT_OK && data != null) look(given(data));
+        if (request == OPEN && result == RESULT_OK && data != null && data.getData() != null) file(data.getData());
     }
 
     @SuppressWarnings("deprecation")
@@ -268,7 +312,7 @@ public final class ImportActivity extends Activity {
     private void keep() {
         SharedPreferences p = Prefs.of(this);
         p.edit().putString("layout-before", p.getString(Prefs.LAYOUT, "")).putString("dock-before", p.getString(Prefs.DOCK, "[]")).putInt("columns-before", Prefs.columns(this)).putInt("rows-before", Prefs.rows(this))
-                .putInt("layout-columns-before", p.getInt("layout-columns", Prefs.columns(this))).putInt("layout-rows-before", p.getInt("layout-rows", Prefs.rows(this))).commit();
+                .putInt("layout-columns-before", p.getInt("layout-columns", Prefs.columns(this))).putInt("layout-rows-before", p.getInt("layout-rows", Prefs.rows(this))).putString("icons-before", Prefs.text(this, Prefs.ICONS)).putBoolean("labels-before", Prefs.on(this, Prefs.LABELS)).commit();
     }
 
     private void take(Store s) {
@@ -281,6 +325,17 @@ public final class ImportActivity extends Activity {
     private void apply() {
         if (plan == null) return;
         keep();
+        if (plan == filed && file != null) {  // with its look, and as what this phone goes back to
+            Plan.keep(this, file);
+            try {
+                org.json.JSONObject o = new org.json.JSONObject(file);
+                SharedPreferences.Editor e = Prefs.of(this).edit().putBoolean(Prefs.LABELS, o.optBoolean("labels", true));
+                if (o.has("icons")) e.putString(Prefs.ICONS, o.getString("icons"));
+                e.commit();
+            } catch (org.json.JSONException x) {
+                android.util.Log.w("NewUI", "a file without a look", x);
+            }
+        }
         take(plan);
     }
 
@@ -335,7 +390,8 @@ public final class ImportActivity extends Activity {
         SharedPreferences.Editor e = p.edit().putString(Prefs.DOCK, p.getString("dock-before", "[]")).putInt(Prefs.COLUMNS, p.getInt("columns-before", 4)).putInt(Prefs.ROWS, p.getInt("rows-before", 6)).putInt("layout-columns", p.getInt("layout-columns-before", 4)).putInt("layout-rows", p.getInt("layout-rows-before", 6)).remove("bring").putLong("arranged", System.currentTimeMillis());
         if (was.isEmpty()) e.remove(Prefs.LAYOUT);
         else e.putString(Prefs.LAYOUT, was);
-        e.remove("layout-before").remove("dock-before").remove("columns-before").remove("rows-before").remove("layout-columns-before").remove("layout-rows-before").commit();
+        if (p.contains("icons-before")) e.putString(Prefs.ICONS, p.getString("icons-before", Prefs.NIGHT)).putBoolean(Prefs.LABELS, p.getBoolean("labels-before", true));
+        e.remove("icons-before").remove("labels-before").remove("layout-before").remove("dock-before").remove("columns-before").remove("rows-before").remove("layout-columns-before").remove("layout-rows-before").commit();
         Toast.makeText(this, R.string.copy_back, Toast.LENGTH_SHORT).show();
         home();
     }
