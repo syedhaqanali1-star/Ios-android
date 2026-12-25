@@ -15,5 +15,5 @@ adb shell settings put system screen_off_timeout 1800000
 echo "== opened by itself"; adb logcat -c; adb shell settings put global overlay_display_devices 1280x720/160; for i in $(seq 9); do sleep 2; mode; done; adb exec-out screencap -p > $OUT/w1.png; end
 echo "== put into a window"; adb shell am force-stop $PKG; sleep 2; D=$(adb shell dumpsys display | tr -d '\r' | grep -oE "mDisplayId=[0-9]+" | sort -u | grep -v "=0" | head -1 | cut -d= -f2); echo "display $D"; adb logcat -c
 adb shell am start --display "$D" --windowingMode 5 -n "$PKG/.DesktopActivity"; for i in $(seq 9); do mode; sleep 1; done; adb exec-out screencap -p > $OUT/w2.png; end
-echo "== and with another app before it"; adb shell am force-stop $PKG; adb logcat -c; adb shell am start --display "$D" --windowingMode 5 -n "$PKG/.DesktopActivity"; adb shell am start --display 0 -a android.settings.SETTINGS; for i in $(seq 9); do mode; sleep 1; done; adb exec-out screencap -p > $OUT/w3.png; end
-echo "== after a touch there"; adb shell input -d "$D" tap 640 100; sleep 4; mode; adb exec-out screencap -p > $OUT/w4.png; end
+echo "== and with another app before it"; adb shell am force-stop $PKG; adb logcat -c; adb shell am start --display "$D" --windowingMode 5 -n "$PKG/.DesktopActivity"; adb shell am start --display 0 -a android.settings.SETTINGS; for i in $(seq 15); do mode; sleep 1; done; adb exec-out screencap -p > $OUT/w3.png; end
+echo "== after a touch there"; adb shell input -d "$D" tap 640 100; for i in 1 2 3 4 5 6 7 8; do sleep 1; mode; done; adb exec-out screencap -p > $OUT/w4.png; end

@@ -57,7 +57,7 @@ public final class DesktopActivity extends Activity {
     boolean shows, used;  // it is seen; the user has opened something from it
     private boolean askedFull, wasFull, panelOpen;
     private long asked;
-    private int tries;
+    private int tries, pulls;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable read = this::read;
@@ -113,6 +113,7 @@ public final class DesktopActivity extends Activity {
     protected void onStart() {
         super.onStart();
         shows = true;
+        main.postDelayed(this::insist, 900);  // also where the window does not get the focus by itself
         registerReceiver(minute, new IntentFilter(Intent.ACTION_TIME_TICK));
         if (!look.equals(Prefs.look(this))) recreate();
         state();
@@ -206,7 +207,11 @@ public final class DesktopActivity extends Activity {
                     android.util.Log.i("NewUI", "the desktop has the whole screen");
                     full(true);
                 }
-                @Override public void onError(Throwable e) { android.util.Log.i("NewUI", "not yet the whole screen: " + e.getMessage()); }
+                @Override public void onError(Throwable e) {
+                    android.util.Log.i("NewUI", "not yet the whole screen: " + e.getMessage());
+                    // The phone has Android's attention: opening the desktop once more brings that here. Not for ever, as someone may be typing there.
+                    if (!wasFull && ++pulls <= 4) again();
+                }
             });
         } else {
             again();
