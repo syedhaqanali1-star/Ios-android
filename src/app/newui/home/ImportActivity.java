@@ -409,7 +409,7 @@ public final class ImportActivity extends Activity {
         for (Store.Item[] page : s.pages) for (Store.Item i : page) {
             if (i == null) continue;
             n += i.apps.size();
-            if (i.large() && i.provider == null) holes++;
+            if ("hole".equals(i.card) && i.provider == null) holes++;
             if (i.large() && i.provider != null) known++;
         }
         String text = getString(R.string.copy_found, s.pages.size(), n, s.dock.size());
