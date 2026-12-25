@@ -159,7 +159,7 @@
     <string name="no_room">No room there: another widget is in the way</string>
     <string name="copy_home">Copy my old home screen</string>
     <string name="copy_read">Your old home screen can be read directly.</string>
-    <string name="copy_found">Found %1$d pages with %2$d apps, and %3$d in the dock.</string>
+    <string name="copy_found">Found %2$d apps (pages: %1$d), and %3$d more in the dock.</string>
     <string name="copy_use">Use it for my whole home screen</string>
     <string name="copy_step1">1.  Take screenshots</string>
     <string name="copy_step1_how">Open your old home screen and take a screenshot of every page. Open each folder and take one of it too.</string>
@@ -169,7 +169,7 @@
     <string name="copy_pick">Choose screenshots</string>
     <string name="copy_looking">Looking for your apps\u2026</string>
     <string name="copy_none">No apps were found in these pictures. Take them on the home screen itself, with nothing over it.</string>
-    <string name="copy_holes">%1$d places for widgets are marked: tap each to choose your widget.</string>
+    <string name="copy_holes">Places for widgets that are marked: %1$d. Tap each to choose your widget.</string>
     <string name="copy_undo">Put back what I had</string>
     <string name="copy_done">Your home screen was copied</string>
     <string name="copy_back">Your earlier arrangement is back</string>
@@ -203,7 +203,7 @@
     <string name="copy_switch">Switch on \u201CNew UI Home: copy my home screen\u201D</string>
     <string name="copy_reading">Reading your old home screen\u2026 do not touch the screen</string>
     <string name="copy_exact_failed">Your old home screen could not be read. Try once more, or use screenshots.</string>
-    <string name="copy_known">%1$d widgets come along: Android may ask to allow them.</string>
+    <string name="copy_known">Widgets that come along: %1$d. Android may ask to allow them.</string>
     <string name="pages">Pages\u2026</string>
     <string name="pages_of">Page %1$d of %2$d</string>
     <string name="page_new">Add an empty page</string>
@@ -216,4 +216,18 @@
     <string name="copy_onto">Only on the page I was on</string>
     <string name="copy_onto_which">Which page of the old home screen?</string>
     <string name="fill_hint">Click to fill the whole screen</string>
+    <string name="hide">Hide app</string>
+    <string name="hidden">Hidden apps</string>
+    <string name="hidden_show">Tap an app to show it again</string>
+    <string name="hidden_how">Hidden. Bring it back in Customize, under Hidden apps.</string>
+    <string name="today_word">Today</string>
+    <string name="now_word">Now</string>
+    <string name="feels">Feels like %1$s</string>
+    <string name="humidity">Humidity</string>
+    <string name="wind">Wind</string>
+    <string name="sunrise">Sunrise</string>
+    <string name="sunset">Sunset</string>
+    <string name="week">7 days</string>
+    <string name="weather_from">Weather by Open-Meteo.com</string>
+    <string name="change_town">Change town</string>
 </resources>

@@ -52,6 +52,7 @@
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/Base"
+        android:supportsRtl="true"
         android:allowBackup="true">
         <!-- For Samsung DeX: windows that fill its screen, and no restart on the way there. -->
         <meta-data android:name="com.samsung.android.dex.launchwidth" android:value="0" />

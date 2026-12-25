@@ -23,7 +23,7 @@ import java.util.List;
 @SuppressLint("ViewConstructor")
 final class Drawer extends FrameLayout {
     interface Host {
-        void open(App app);
+        void open(App app, View from);
         void hold(App app, View icon);
         void search();
     }
@@ -41,6 +41,7 @@ final class Drawer extends FrameLayout {
     private final Grid adapter = new Grid();
     private final List<Character> index = new ArrayList<>();
     private int kind;
+    private java.util.Map<String, Integer> counts = new java.util.HashMap<>();
 
     Drawer(Ui ui, int columns, Host host) {
         super(ui.a);
@@ -96,6 +97,12 @@ final class Drawer extends FrameLayout {
         all.clear();
         all.addAll(apps);
         choose(kind);
+    }
+
+    void count(java.util.Map<String, Integer> now) {
+        if (now.equals(counts)) return;
+        counts = now;
+        adapter.notifyDataSetChanged();
     }
 
     void top() {
@@ -166,7 +173,14 @@ final class Drawer extends FrameLayout {
                 cell = ui.column();
                 cell.setGravity(Gravity.CENTER_HORIZONTAL);
                 cell.setPadding(0, ui.dp(9), 0, ui.dp(9));
-                cell.addView(new ImageView(ui.a), Ui.at(ui.dp(HomeActivity.ICON), ui.dp(HomeActivity.ICON)));
+                FrameLayout box = new FrameLayout(ui.a);
+                box.setClipChildren(false);
+                box.addView(new ImageView(ui.a), new LayoutParams(Ui.FULL, Ui.FULL));
+                LayoutParams at = new LayoutParams(Ui.WRAP, ui.dp(20), Gravity.TOP | Gravity.END);
+                at.topMargin = at.rightMargin = -ui.dp(4);
+                box.addView(HomeActivity.badge(ui), at);
+                cell.setClipChildren(false);
+                cell.addView(box, Ui.at(ui.dp(HomeActivity.ICON), ui.dp(HomeActivity.ICON)));
                 TextView name = ui.text("", 12, ui.t.over);
                 name.setGravity(Gravity.CENTER);
                 name.setPadding(ui.dp(3), ui.dp(7), ui.dp(3), 0);
@@ -174,11 +188,13 @@ final class Drawer extends FrameLayout {
                 ui.press(cell);
             }
             App app = shown.get(i);
-            ImageView icon = (ImageView) cell.getChildAt(0);
+            FrameLayout box = (FrameLayout) cell.getChildAt(0);
+            ImageView icon = (ImageView) box.getChildAt(0);
+            HomeActivity.number((TextView) box.getChildAt(1), counts.getOrDefault(app.pkg(), 0));
             Drawable d = app.icon;
             icon.setImageDrawable(d);
             ((TextView) cell.getChildAt(1)).setText(app.name);
-            cell.setOnClickListener(v -> host.open(app));
+            cell.setOnClickListener(v -> host.open(app, icon));
             cell.setOnLongClickListener(v -> { host.hold(app, icon); return true; });
             return cell;
         }

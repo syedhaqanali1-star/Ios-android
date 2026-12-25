@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * The phone's notifications, for the lock screen, where the user has given access to them.
- * They are read when the screen shows and kept nowhere; the app has no Internet permission.
+ * They are read when the screen shows and kept nowhere; nothing of them leaves the phone.
  */
 public final class Notes extends NotificationListenerService {
     private static volatile Notes connected;
@@ -28,10 +28,10 @@ public final class Notes extends NotificationListenerService {
         WATCH.remove(r);
     }
 
-    /** The apps with something new, for the dots on their icons. */
-    static java.util.Set<String> apps() {
-        java.util.Set<String> out = new java.util.HashSet<>();
-        for (StatusBarNotification s : now()) out.add(s.getPackageName());
+    /** How much is new in each app, for the numbers on their icons. */
+    static java.util.Map<String, Integer> counts() {
+        java.util.Map<String, Integer> out = new java.util.HashMap<>();
+        for (StatusBarNotification s : now()) out.merge(s.getPackageName(), Math.max(1, Math.min(99, s.getNotification().number)), Integer::sum);
         return out;
     }
 

@@ -76,6 +76,7 @@ final class Top {
                 v = new Forecast();
                 v.setOnClickListener(x -> {
                     if (Weather.town(ui.a).isEmpty()) Weather.ask(ui, this::now);
+                    else if (Weather.known(ui.a) && Week.show(ui, this::now)) return;
                     else first(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/search?q=" + android.net.Uri.encode("weather " + Weather.town(ui.a)))));
                 });
                 ui.pane(v, 30);
@@ -244,18 +245,18 @@ final class Top {
             c.drawCircle(sx, sy, ui.dp(5), p);
             int hour = now.get(Calendar.HOUR_OF_DAY);
             boolean sun = hour >= 6 && hour < 19;
-            sign(c, p, sun ? 0 : -1, x, y - r * 0.12f, r * 0.42f);
+            sign(ui, sun, c, p, sun ? 0 : -1, x, y - r * 0.12f, r * 0.42f);
             setContentDescription(DateFormat.format(DateFormat.getBestDateTimePattern(l, full ? "EEEEMMMMdHHmm" : "EEEEMMMMdhmma"), now));
         }
     }
 
     /** A sign for the weather: -1 the moon, else by the number of its kind. */
-    private void sign(Canvas c, Paint p, int code, float x, float y, float r) {
+    static void sign(Ui ui, boolean day, Canvas c, Paint p, int code, float x, float y, float r) {
         p.setStyle(Paint.Style.FILL);
         p.setShader(null);
         boolean moon = code == -1, sun = code == 0;
         int words = moon || sun ? 0 : Weather.words(code);
-        if (moon || words == R.string.partly && !Weather.day(ui.a)) {
+        if (moon || words == R.string.partly && !day) {
             float mx = moon ? x : x + r * 0.35f, my = moon ? y : y - r * 0.35f, mr = moon ? r : r * 0.65f;
             Path m = new Path(), bite = new Path();
             m.addCircle(mx, my, mr, Path.Direction.CW);
@@ -323,7 +324,7 @@ final class Top {
             boolean known = !town.isEmpty() && Weather.known(a);
             int code = known ? Weather.code(a) : 2;
             float r = h * 0.17f;
-            sign(c, p, known && code == 0 && !Weather.day(a) ? -1 : code, left + r * 1.05f, h * 0.31f, r);
+            sign(ui, Weather.day(a), c, p, known && code == 0 && !Weather.day(a) ? -1 : code, left + r * 1.05f, h * 0.31f, r);
             p.setTextAlign(Paint.Align.LEFT);
             p.setTypeface(ui.bold);
             p.setColor(ui.t.ink);

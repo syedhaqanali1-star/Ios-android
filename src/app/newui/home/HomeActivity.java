@@ -68,7 +68,7 @@ public final class HomeActivity extends Activity {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final List<App> apps = new ArrayList<>();
-    private final Map<View, String> dots = new HashMap<>();
+    private final Map<TextView, String> dots = new HashMap<>();
     private final Runnable read = this::read, dotsLater = () -> main.post(this::showDots);
     private Ui ui;
     private String look;
@@ -263,16 +263,25 @@ public final class HomeActivity extends Activity {
                 apps.addAll(found);
                 store.load(apps);
                 bring();
-                drawer.show(apps);
+                drawer.show(seen());
                 show();
             });
         }, "apps").start();
     }
 
-    private void open(App app) {
+    /** Opens an app, whose screen grows out of its icon where that is known. */
+    private void open(App app, View from) {
         Prefs.used(this, app);
         try {
-            getSystemService(LauncherApps.class).startMainActivity(app.component, Process.myUserHandle(), null, null);
+            android.graphics.Rect at = null;
+            android.os.Bundle how = null;
+            if (from != null && from.getWidth() > 0) {
+                int[] xy = new int[2];
+                from.getLocationOnScreen(xy);
+                at = new android.graphics.Rect(xy[0], xy[1], xy[0] + from.getWidth(), xy[1] + from.getHeight());
+                how = android.app.ActivityOptions.makeScaleUpAnimation(from, 0, 0, from.getWidth(), from.getHeight()).toBundle();
+            }
+            getSystemService(LauncherApps.class).startMainActivity(app.component, Process.myUserHandle(), at, how);
         } catch (RuntimeException e) {
             ui.failed();
         }
@@ -282,6 +291,7 @@ public final class HomeActivity extends Activity {
 
     private View build() {
         stage = new Stage(this);
+        stage.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         LinearLayout col = ui.column();
         home = col;
         makeDefault = ui.text(getString(R.string.make_default), 15, ui.t.ink);
@@ -333,7 +343,7 @@ public final class HomeActivity extends Activity {
         stage.addView(veil);
 
         drawer = new Drawer(ui, Math.min(5, Prefs.columns(this)), new Drawer.Host() {
-            @Override public void open(App app) { HomeActivity.this.open(app); }
+            @Override public void open(App app, View from) { HomeActivity.this.open(app, from); }
             @Override public void hold(App app, View icon) {
                 Carried c = new Carried();
                 c.item = new Store.Item(app);
@@ -348,10 +358,10 @@ public final class HomeActivity extends Activity {
         folder.setOnClickListener(v -> closeFolder());
         stage.addView(folder);
         search = new Search(ui, new Search.Host() {
-            @Override public void open(App app) { HomeActivity.this.open(app); }
+            @Override public void open(App app) { HomeActivity.this.open(app, null); }
             @Override public void hold(App app, View icon) { menu(app, null); }
             @Override public void close() { searching(false, ""); }
-            @Override public List<App> apps() { return apps; }
+            @Override public List<App> apps() { return seen(); }
             @Override public void engine() { HomeActivity.this.engine(); }
         });
         search.setVisibility(View.GONE);
@@ -373,7 +383,7 @@ public final class HomeActivity extends Activity {
         for (int i = 0; i < store.dock.size(); i++) {
             int place = i;
             Store.Item item = store.dock.get(i);
-            View icon = icon(item);
+            View icon = icon(item, ui.dp(ICON));
             FrameLayout cell = new FrameLayout(this);
             cell.addView(icon, new FrameLayout.LayoutParams(ui.dp(ICON), ui.dp(ICON), Gravity.CENTER));
             touch(cell, icon, item, -1, -1, place);
@@ -646,8 +656,8 @@ public final class HomeActivity extends Activity {
     private View cell(Store.Item item, int page, int place, int h) {
         LinearLayout cell = ui.column();
         cell.setGravity(Gravity.CENTER);
-        View icon = icon(item);
         int size = Math.min(Math.min(ui.dp(ICON), h - ui.dp(26)), (pager.getWidth() - 2 * ui.dp(10)) / store.columns - ui.dp(6));
+        View icon = icon(item, size);
         cell.addView(icon, Ui.at(size, size));
         if (Prefs.on(this, Prefs.LABELS)) {
             TextView name = ui.text(item.title(), 12, ui.t.over);
@@ -665,7 +675,7 @@ public final class HomeActivity extends Activity {
         ui.press(cell);
         cell.setOnClickListener(v -> {
             if (item.folder()) openFolder(item);
-            else open(item.apps.get(0));
+            else open(item.apps.get(0), icon);
         });
         cell.setOnLongClickListener(v -> {
             Carried c = new Carried();
@@ -679,14 +689,14 @@ public final class HomeActivity extends Activity {
     }
 
     /** An app's icon, or a folder's: glass with the first four in it. With a dot where there is something new. */
-    private View icon(Store.Item item) {
+    private View icon(Store.Item item, int size) {
         FrameLayout f = new FrameLayout(this);
         StringBuilder in = new StringBuilder(" ");
         for (App a : item.apps) in.append(a.pkg()).append(' ');
         if (item.folder()) {
             FrameLayout box = new FrameLayout(this);
             ui.pane(box, 19);
-            int small = ui.dp(20), gap = ui.dp(4), from = (ui.dp(ICON) - 2 * small - gap) / 2;
+            int small = Math.round(size * 0.345f), gap = Math.round(size * 0.07f), from = (size - 2 * small - gap) / 2;
             for (int i = 0; i < Math.min(4, item.apps.size()); i++) {
                 ImageView v = new ImageView(this);
                 v.setImageDrawable(item.apps.get(i).icon.getConstantState().newDrawable(getResources()));
@@ -701,25 +711,43 @@ public final class HomeActivity extends Activity {
             v.setImageDrawable(item.apps.get(0).icon.getConstantState().newDrawable(getResources()));
             f.addView(v, new FrameLayout.LayoutParams(Ui.FULL, Ui.FULL));
         }
-        View dot = new View(this);
-        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
-        d.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        d.setColor(0xFFFF5B5B);
-        d.setStroke(ui.dp(1.5f), 0xFFFFFFFF);
-        dot.setBackground(d);
-        dot.setVisibility(View.GONE);
-        f.addView(dot, new FrameLayout.LayoutParams(ui.dp(13), ui.dp(13), Gravity.TOP | Gravity.END));
+        TextView dot = badge(ui);
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(Ui.WRAP, ui.dp(20), Gravity.TOP | Gravity.END);
+        at.topMargin = at.rightMargin = -ui.dp(4);
+        f.setClipChildren(false);
+        f.addView(dot, at);
         dots.put(dot, in.toString());
         return f;
     }
 
+    /** The number of new things on an icon's corner. */
+    static TextView badge(Ui ui) {
+        TextView v = ui.text("", 11, 0xFFFFFFFF);
+        v.setTypeface(ui.bold);
+        v.setGravity(Gravity.CENTER);
+        v.setMinWidth(ui.dp(20));
+        v.setPadding(ui.dp(5), 0, ui.dp(5), 0);
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0xFFFF7468, 0xFFEE3B3B});
+        d.setCornerRadius(ui.dp(10));
+        d.setStroke(ui.dp(1), 0x66FFFFFF);
+        v.setBackground(d);
+        v.setVisibility(View.GONE);
+        return v;
+    }
+
+    static void number(TextView v, int n) {
+        v.setText(n > 99 ? "99+" : String.valueOf(n));
+        v.setVisibility(n > 0 ? View.VISIBLE : View.GONE);
+    }
+
     private void showDots() {
-        Set<String> now = Notes.apps();
-        for (Map.Entry<View, String> e : dots.entrySet()) {
-            boolean on = false;
-            for (String p : now) on |= e.getValue().contains(" " + p + " ");
-            e.getKey().setVisibility(on ? View.VISIBLE : View.GONE);
+        Map<String, Integer> now = Notes.counts();
+        for (Map.Entry<TextView, String> e : dots.entrySet()) {
+            int n = 0;
+            for (Map.Entry<String, Integer> p : now.entrySet()) if (e.getValue().contains(" " + p.getKey() + " ")) n += p.getValue();
+            number(e.getKey(), n);
         }
+        drawer.count(now);
     }
 
     private void marks(float at) {
@@ -907,14 +935,14 @@ public final class HomeActivity extends Activity {
                 App app = item.apps.get(i);
                 cell.setGravity(Gravity.CENTER_HORIZONTAL);
                 cell.setPadding(0, ui.dp(9), 0, ui.dp(9));
-                View icon = icon(new Store.Item(app));
+                View icon = icon(new Store.Item(app), ui.dp(ICON));
                 cell.addView(icon, Ui.at(ui.dp(ICON), ui.dp(ICON)));
                 TextView t = ui.text(app.name, 12, ui.t.ink);
                 t.setGravity(Gravity.CENTER);
                 t.setPadding(ui.dp(3), ui.dp(6), ui.dp(3), 0);
                 cell.addView(t, Ui.at(Ui.FULL, Ui.WRAP));
                 ui.press(cell);
-                cell.setOnClickListener(v -> open(app));
+                cell.setOnClickListener(v -> open(app, icon));
                 cell.setOnLongClickListener(v -> { menu(app, item); return true; });
             }
             row.addView(cell, new LinearLayout.LayoutParams(0, Ui.WRAP, 1));
@@ -1147,6 +1175,14 @@ public final class HomeActivity extends Activity {
         });
     }
 
+    /** All apps but the ones the user has hidden. */
+    private List<App> seen() {
+        Set<String> gone = Prefs.hidden(this);
+        List<App> out = new ArrayList<>();
+        for (App a : apps) if (!gone.contains(a.id())) out.add(a);
+        return out;
+    }
+
     private void menu(App app, Store.Item in) {
         LauncherApps launcher = getSystemService(LauncherApps.class);
         List<ShortcutInfo> shortcuts = new ArrayList<>();
@@ -1201,6 +1237,17 @@ public final class HomeActivity extends Activity {
         does.add(() -> ui.go(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)));
         names.add(getString(R.string.uninstall));
         does.add(() -> ui.go(new Intent(Intent.ACTION_DELETE, pkg)));
+        names.add(getString(R.string.hide));
+        does.add(() -> {
+            Prefs.hide(this, app.id(), true);
+            for (Store.Item[] page : store.pages) for (int i = 0; i < page.length; i++) if (page[i] != null && page[i].apps.remove(app) && page[i].apps.isEmpty()) page[i] = null;
+            store.dock.removeIf(i -> i.apps.remove(app) && i.apps.isEmpty());
+            if (in != null) closeFolder();
+            store.save();
+            drawer.show(seen());
+            show();
+            android.widget.Toast.makeText(this, R.string.hidden_how, android.widget.Toast.LENGTH_LONG).show();
+        });
         ui.menu(app.name, names.toArray(new CharSequence[0]), i -> does.get(i).run());
     }
 

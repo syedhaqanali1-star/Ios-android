@@ -77,7 +77,7 @@ final class Prefs {
     /** All that the screens are built from: where it changes, they are built again. The living sky changes by the hour. */
     static String look(Context c) {
         String sky = text(c, SKY);
-        return of(c).getLong("arranged", 0) + text(c, THEME) + accent(c) + text(c, ICONS) + columns(c) + "x" + rows(c) + "/" + icon(c) + on(c, LABELS) + text(c, ENGINE) + sky
+        return of(c).getLong("arranged", 0) + text(c, THEME) + accent(c) + text(c, ICONS) + hidden(c).size() + ":" + columns(c) + "x" + rows(c) + "/" + icon(c) + on(c, LABELS) + text(c, ENGINE) + sky
                 + (PHOTO.equals(sky) ? photo(c).lastModified() : "living".equals(sky) ? Calendar.getInstance().get(Calendar.HOUR_OF_DAY) : 0);
     }
 
@@ -85,6 +85,18 @@ final class Prefs {
         ResolveInfo r = c.getPackageManager().resolveActivity(
                 new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
         return r != null && r.activityInfo != null && c.getPackageName().equals(r.activityInfo.packageName);
+    }
+
+    /** The apps left out of the list and the search. */
+    static java.util.Set<String> hidden(Context c) {
+        return new java.util.HashSet<>(of(c).getStringSet("hidden", new java.util.HashSet<>()));
+    }
+
+    static void hide(Context c, String id, boolean on) {
+        java.util.Set<String> all = hidden(c);
+        if (on) all.add(id);
+        else all.remove(id);
+        of(c).edit().putStringSet("hidden", all).apply();
     }
 
     static void used(Context c, App app) {

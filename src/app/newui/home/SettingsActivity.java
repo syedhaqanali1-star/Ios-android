@@ -33,6 +33,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.List;
+import java.util.ArrayList;
 import java.io.FileOutputStream;
 import java.io.IOException;
 
@@ -149,6 +151,22 @@ public final class SettingsActivity extends Activity {
         row(g, R.drawable.ic_search, R.string.engine, Engines.now(this).name, v -> Search.pick(ui, this::fill));
         boolean notes = "notes".equals(Prefs.text(this, Prefs.PULL));
         row(g, R.drawable.ic_search, R.string.swipe_down, getString(notes ? R.string.pull_notes : R.string.pull_search), v -> put(Prefs.PULL, notes ? "search" : "notes"));
+        java.util.Set<String> gone = Prefs.hidden(this);
+        if (!gone.isEmpty()) row(g, R.drawable.ic_lock, R.string.hidden, String.valueOf(gone.size()), v -> {
+            List<String> ids = new ArrayList<>(gone);
+            CharSequence[] names = new CharSequence[ids.size()];
+            for (int i = 0; i < names.length; i++) {
+                try {
+                    names[i] = getPackageManager().getActivityInfo(android.content.ComponentName.unflattenFromString(ids.get(i)), 0).loadLabel(getPackageManager());
+                } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException e) {
+                    names[i] = ids.get(i);
+                }
+            }
+            ui.menu(getString(R.string.hidden_show), names, i -> {
+                Prefs.hide(this, ids.get(i), false);
+                fill();
+            });
+        });
         row(g, R.drawable.ic_apps, R.string.arrange, "", v -> ui.menu(getString(R.string.arrange_sure), new CharSequence[] {getString(R.string.arrange_yes), getString(R.string.cancel)}, i -> {
             if (i == 0) Prefs.of(this).edit().remove(Prefs.LAYOUT).remove(Prefs.DOCK).putInt(Prefs.COLUMNS, Prefs.columns(this)).putLong("arranged", System.currentTimeMillis()).commit();
             if (i == 0) Toast.makeText(this, R.string.arranged, Toast.LENGTH_SHORT).show();

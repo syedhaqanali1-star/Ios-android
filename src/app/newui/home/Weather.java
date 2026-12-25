@@ -58,6 +58,10 @@ final class Weather {
         return Math.round(fahrenheit(c) ? v * 9 / 5 + 32 : v) + "\u00B0";
     }
 
+    static String degrees(Context c, double v) {
+        return Math.round(fahrenheit(c) ? v * 9 / 5 + 32 : v) + "\u00B0";
+    }
+
     static int code(Context c) {
         return Prefs.of(c).getInt("weather-code", 0);
     }
@@ -82,18 +86,19 @@ final class Weather {
         Context c = context.getApplicationContext();
         SharedPreferences p = Prefs.of(c);
         long now = System.currentTimeMillis(), age = now - p.getLong("weather-at", 0), tried = now - p.getLong("weather-tried", 0);
-        if (town(c).isEmpty() || age >= 0 && age < HOUR || tried >= 0 && tried < HOUR / 12 || !asking.compareAndSet(false, true)) return;
+        if (town(c).isEmpty() || age >= 0 && age < HOUR && p.contains("weather-all") || tried >= 0 && tried < HOUR / 12 || !asking.compareAndSet(false, true)) return;
         p.edit().putLong("weather-tried", now).apply();
         new Thread(() -> {
             try {
                 JSONObject o = new JSONObject(get("https://api.open-meteo.com/v1/forecast?latitude=" + p.getString("lat", "0") + "&longitude=" + p.getString("lon", "0")
-                        + "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto"));
+                        + "&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m&hourly=temperature_2m,weather_code,is_day,precipitation_probability"
+                        + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=7&timezone=auto"));
                 JSONObject is = o.getJSONObject("current"), day = o.getJSONObject("daily");
                 p.edit().putFloat("weather-now", (float) is.getDouble("temperature_2m")).putInt("weather-code", is.getInt("weather_code"))
                         .putBoolean("weather-day", is.optInt("is_day", 1) == 1)
                         .putFloat("weather-high", (float) day.getJSONArray("temperature_2m_max").getDouble(0))
                         .putFloat("weather-low", (float) day.getJSONArray("temperature_2m_min").getDouble(0))
-                        .putLong("weather-at", System.currentTimeMillis()).apply();
+                        .putString("weather-all", o.toString()).putLong("weather-at", System.currentTimeMillis()).apply();
             } catch (IOException | JSONException | RuntimeException e) {
                 android.util.Log.w("NewUI", "no weather: " + e);
             } finally {
@@ -195,7 +200,7 @@ final class Weather {
                         v.setBackground(ui.ripple());
                         v.setOnClickListener(x -> {
                             Prefs.of(a).edit().putString("town", name).putString("lat", String.format(Locale.ROOT, "%.3f", o.optDouble("latitude")))
-                                    .putString("lon", String.format(Locale.ROOT, "%.3f", o.optDouble("longitude"))).remove("weather-at").remove("weather-tried").apply();
+                                    .putString("lon", String.format(Locale.ROOT, "%.3f", o.optDouble("longitude"))).remove("weather-at").remove("weather-all").remove("weather-tried").apply();
                             d.dismiss();
                             then.run();
                         });
