@@ -243,7 +243,7 @@
     <string name="tool_themes">Themes</string>
     <string name="tool_settings">Settings</string>
     <string name="b_remove">Remove</string>
-    <string name="b_add">Add to Home</string>
+    <string name="b_add">Add</string>
     <string name="b_out">Take out</string>
     <string name="b_uninstall">Uninstall</string>
     <string name="b_hide">Hide</string>

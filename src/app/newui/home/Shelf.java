@@ -86,21 +86,41 @@ final class Shelf {
     }
 
     boolean has(Store.Item item) {
-        for (List<Store.Item> p : pages) for (Store.Item i : p) if (i == item) return true;
+        for (List<Store.Item> p : pages) for (Store.Item i : p) if (same(i, item)) return true;
         return false;
+    }
+
+    /** The apps may have been read anew since something was held or opened: then they are the same by what they are called. */
+    private static boolean same(Store.Item a, Store.Item b) {
+        if (a == b) return true;
+        if (!a.folder() || !b.folder() || a.apps.size() != b.apps.size()) return false;
+        for (int i = 0; i < a.apps.size(); i++) if (!a.apps.get(i).id().equals(b.apps.get(i).id())) return false;
+        return true;
+    }
+
+    private static int find(List<Store.Item> page, Store.Item folder) {
+        for (int i = 0; i < page.size(); i++) if (same(page.get(i), folder)) return i;
+        return -1;
+    }
+
+    /** By another name. */
+    void name(Store.Item folder, String name) {
+        for (List<Store.Item> p : pages) for (Store.Item i : p) if (same(i, folder)) i.name = name;
+        save();
     }
 
     /** Into a folder, or, with none given, into a new one where the app stood. */
     Store.Item together(App app, Store.Item folder) {
         for (List<Store.Item> p : pages) for (int i = 0; i < p.size(); i++) {
             Store.Item it = p.get(i);
-            if (it.folder() || it.apps.get(0) != app) continue;
+            if (it.folder() || !it.apps.get(0).id().equals(app.id())) continue;
             if (folder == null) {
                 List<App> in = new ArrayList<>();
                 in.add(app);
                 folder = new Store.Item("", in);
                 p.set(i, folder);
             } else {
+                for (List<Store.Item> q : pages) if (find(q, folder) >= 0) folder = q.get(find(q, folder));
                 p.remove(i);
                 folder.apps.add(app);
             }
@@ -113,8 +133,10 @@ final class Shelf {
     /** Out of its folder, to stand behind it. */
     void out(App app, Store.Item folder) {
         for (List<Store.Item> p : pages) {
-            int i = p.indexOf(folder);
-            if (i < 0 || !folder.apps.remove(app)) continue;
+            int i = find(p, folder);
+            if (i < 0) continue;
+            folder = p.get(i);
+            folder.apps.removeIf(a -> a.id().equals(app.id()));
             p.add(i + 1, new Store.Item(app));
             if (folder.apps.isEmpty()) p.remove(i);
             break;
@@ -124,7 +146,7 @@ final class Shelf {
 
     void ungroup(Store.Item folder) {
         for (List<Store.Item> p : pages) {
-            int i = p.indexOf(folder);
+            int i = find(p, folder);
             if (i < 0) continue;
             p.remove(i);
             for (App a : folder.apps) p.add(i++, new Store.Item(a));

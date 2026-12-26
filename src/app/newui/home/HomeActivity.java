@@ -1007,7 +1007,7 @@ public final class HomeActivity extends Activity {
             if (on || s.isEmpty() || s.equals(item.name)) return;
             item.name = s;
             if (drawer.shelf != null && drawer.shelf.has(item)) {
-                drawer.shelf.save();
+                drawer.shelf.name(item, s);
                 drawer.again();
                 return;
             }
@@ -1567,9 +1567,13 @@ public final class HomeActivity extends Activity {
             for (int i = 0; i < there.size(); i++) names[i + 1] = there.get(i).name.isEmpty() ? there.get(i).apps.get(0).name + "\u2026" : there.get(i).name;
             ui.menu(getString(R.string.b_folder), names, i -> {
                 Store.Item into = drawer.shelf.together(app, i == 0 ? null : there.get(i - 1));
+                android.util.Log.i("NewUI", "folder in the list: " + (into == null ? "not made" : into.apps.size() + " in it"));
                 drawer.again();
                 if (i > 0 || into == null) return;
-                for (Store.Item f : drawer.shelf.folders()) if (f.apps.get(0) == app) openFolder(f);  // to be named
+                for (Store.Item f : drawer.shelf.folders()) if (f.apps.get(0).id().equals(app.id())) {  // to be named
+                    openFolder(f);
+                    break;
+                }
             });
         });
         Uri pkg = Uri.fromParts("package", app.pkg(), null);
