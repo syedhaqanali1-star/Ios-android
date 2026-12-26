@@ -672,7 +672,7 @@ public final class HomeActivity extends Activity {
         cell.setGravity(Gravity.CENTER);
         boolean named = Prefs.on(this, Prefs.LABELS);
         int side = Math.min(w - ui.dp(16), h - ui.dp(named ? 34 : 14)), n = item.apps.size(), across = n > 4 || item.w > 2 ? 3 : 2, pad = Math.round(side * 0.075f);
-        int step = (side - 2 * pad) / across, size = Math.min(ui.dp(ICON), Math.round(step * 0.80f)), room = across * across;
+        int step = (side - 2 * pad) / across, size = Math.min(ui.dp(ICON), Math.round(step * 0.80f)), room = across * across, down = n < 3 ? step / 2 : 0;  // two stand in its middle
         FrameLayout box = new FrameLayout(this);
         ui.pane(box, 30);
         touch(box, box, item, page, place, -1);
@@ -681,7 +681,7 @@ public final class HomeActivity extends Activity {
             View icon = rest ? icon(new Store.Item("", item.apps.subList(i, n)), size) : icon(new Store.Item(item.apps.get(i)), size);
             FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(size, size);
             at.leftMargin = pad + i % across * step + (step - size) / 2;
-            at.topMargin = pad + i / across * step + (step - size) / 2;
+            at.topMargin = pad + down + i / across * step + (step - size) / 2;
             box.addView(icon, at);
             App app = item.apps.get(i);
             icon.setContentDescription(rest ? item.name : app.name);
@@ -1246,14 +1246,27 @@ public final class HomeActivity extends Activity {
         b.show(c.at, c.seen);
     }
 
+    /** How the page was before a folder was made large, by the folder. */
+    private final Map<Store.Item, Store.Item[]> before = new java.util.IdentityHashMap<>();
+
     /** A folder over two by two places, or in one again. */
     private void enlarge(Carried c) {
         Store.Item item = c.item;
+        Store.Item[] at = store.pages.get(c.page);
         if (item.wide()) {
             item.w = item.h = 1;
+            // What had to make room goes back, where that is still free.
+            Store.Item[] was = before.remove(item);
+            for (int k = 0; was != null && was.length == at.length && k < was.length; k++) {
+                if (was[k] == null || was[k].large() || was[k].wide() || was[k] != item && at[k] != null) continue;
+                for (Store.Item[] page : store.pages) for (int i = 0; i < page.length; i++) if (page[i] == was[k] && (page != at || i != k) && at[k] == null) {
+                    page[i] = null;
+                    at[k] = was[k];
+                }
+            }
         } else {
+            before.put(item, at.clone());
             item.w = item.h = 2;
-            Store.Item[] at = store.pages.get(c.page);
             int k = Math.min(c.place / store.columns, store.rows - 2) * store.columns + Math.min(c.place % store.columns, store.columns - 2);
             if (!store.lay(c.page, k, item)) {
                 at[c.place] = null;
@@ -1337,6 +1350,7 @@ public final class HomeActivity extends Activity {
             // The next page looks in from the side.
             ((android.view.ViewGroup) home).setClipChildren(false);
             pager.setClipChildren(false);
+            ((android.view.ViewGroup) pager.getChildAt(0)).setClipChildren(false);
             dress();
         }
         android.view.animation.Interpolator soft = new DecelerateInterpolator(2);
@@ -1345,6 +1359,7 @@ public final class HomeActivity extends Activity {
             if (editing) return;
             ((android.view.ViewGroup) home).setClipChildren(true);
             pager.setClipChildren(true);
+            ((android.view.ViewGroup) pager.getChildAt(0)).setClipChildren(true);
             for (int i = 1; i < pager.count(); i++) {
                 pager.view(i).setBackground(null);
                 pager.view(i).setClipToOutline(false);
@@ -1367,15 +1382,22 @@ public final class HomeActivity extends Activity {
 
     /** Each page on a glass of its own while they stand back. */
     private void dress() {
-        for (int i = 1; i < pager.count(); i++) ui.clear(pager.view(i), 38);
+        for (int i = 1; i < pager.count(); i++) {
+            View v = pager.view(i);
+            ui.clear(v, 40);
+            v.setClipToOutline(false);
+            // A little larger than the page, so that nothing touches its edge.
+            v.setBackground(new android.graphics.drawable.InsetDrawable(v.getBackground(), -ui.dp(4), -ui.dp(10), -ui.dp(4), -ui.dp(8)));
+            v.setPadding(0, 0, 0, 0);
+        }
         heads();
     }
 
     private void heads() {
         int p = Math.round(marks.at()) - 1;
-        first.setAlpha(p < 0 ? 0 : 1);
+        first.setAlpha(p < 0 ? 0f : 1f);
         first.setColorFilter(p == 0 ? ui.t.accent : ui.t.ink);
-        bin.setAlpha(p < 0 || store.pages.size() < 2 ? 0 : 1);
+        bin.setAlpha(p < 0 || store.pages.size() < 2 ? 0f : 1f);
         bin.setEnabled(p >= 0 && store.pages.size() > 1);
     }
 

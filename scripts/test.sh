@@ -42,7 +42,7 @@ echo "== carry an app onto another: a folder"
 A=$(at Calendar); B=$(at Clock); echo "Calendar $A to Clock $B"
 carry "$A" "$B"; sleep 3; shot folder-made 6; echo "Calendar now: [$(at Calendar)]"; [ -z "$(at Calendar)" ]
 echo "== a large folder"; set -- $B; adb shell input swipe $1 $2 $1 $2 1300; sleep 2; shot folder-menu 1; tap Enlarge; shot folder-large 4; [ -n "$(at Calendar)" ]; tap Calendar; sleep 3; top | grep -qi calendar; home
-set -- $(at Tools | head -1); echo "the large folder's name at $*"; adb shell input swipe $1 $(($2-60)) $1 $(($2-60)) 1300; sleep 2; tap Shrink; sleep 3; [ -z "$(at Calendar)" ]; crashed
+set -- $(at Tools | head -1); echo "the large folder's name at $*"; adb shell input swipe $1 $(($2-60)) $1 $(($2-60)) 1300; sleep 2; tap Shrink; sleep 3; shot folder-back 1; [ -z "$(at Calendar)" ]; [ -n "$(at Gmail)" ]; crashed
 echo "== weather"; tap "Tap to set your town"; adb shell input text "Boston,%sMA"; sleep 1; tap Find; sleep 5; dump; p=$(grep -E 'text="Boston  .*Massachusetts' build/u.xml | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2/' | awk '{print $1+60, $2+40}'); echo "Boston at $p"; adb exec-out screencap -p > $OUT/town.png; [ -n "$p" ]; adb shell input tap $p; shot weather 9
 for i in 1 2 3 4 5 6 7 8; do dump; ! grep -qE 'content-desc="Boston, -?[0-9]+°' build/u.xml || break; sleep 5; done; shot weather 1
 dump; grep -oE 'content-desc="Boston[^"]*"' build/u.xml; grep -qE 'content-desc="Boston, -?[0-9]+°' build/u.xml; crashed
