@@ -62,7 +62,7 @@ final class Drawer extends FrameLayout {
         head.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         head.setPadding(0, 0, ui.dp(20), 0);
         ImageView more = ui.icon(R.drawable.ic_more, ui.t.over, 11);
-        more.setContentDescription(ui.a.getString(R.string.more));
+        more.setContentDescription(ui.a.getString(R.string.more_of));
         ui.press(more);
         more.setOnClickListener(v -> more());
         head.addView(more, Ui.at(ui.dp(46), ui.dp(46)));
