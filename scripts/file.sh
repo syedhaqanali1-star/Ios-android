@@ -42,11 +42,11 @@ cat > build/test-home.json <<'J'
  "dock": [{"app": ["com.android.chrome"]}, {"app": ["com.example.none"]}, {"app": ["com.google.android.apps.photos"]}, {"app": ["name:five"]}]}
 J
 dump() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb exec-out cat /sdcard/u.xml | sed 's/></>\n</g' > build/u.xml; }
-at() { grep -E "text=\"$1\"" build/u.xml | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | awk 'NF==4{print int(($1+$3)/2), int(($2+$4)/2)}'; }
+at() { grep -E "(text|content-desc)=\"$1\"" build/u.xml | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | awk 'NF==4{print int(($1+$3)/2), int(($2+$4)/2)}'; }
 tap() { local p; dump; p=$(at "$1"); echo "tap $1: $p"; [ -n "$p" ]; adb shell input tap $p; sleep "${2:-3}"; }
 adb shell input keyevent HOME; sleep 12; adb push build/test-home.json /sdcard/Download/test-home.json > /dev/null
-adb shell am start -n "$PKG/.ImportActivity"; sleep 4; adb exec-out screencap -p > $OUT/file-page.png; tap "Choose the file" 6; adb exec-out screencap -p > $OUT/file-pick.png
-dump; [ -n "$(at 'test-home.json')" ] || { adb shell input swipe 540 1500 540 800 300; sleep 2; }; tap "test-home.json" 8
+adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null; adb shell am start -n "$PKG/.ImportActivity"; sleep 4; adb exec-out screencap -p > $OUT/file-page.png; tap "Choose the file" 6; adb exec-out screencap -p > $OUT/file-pick.png
+dump; [ -n "$(at 'test-home.json')" ] || { tap "Show roots" 2; tap Downloads 4; }; tap "test-home.json" 8
 adb exec-out screencap -p > $OUT/file-found.png; tap "Use it for my whole home screen" 9; adb exec-out screencap -p > $OUT/file-ask.png
 # Android asks whether widgets may be shown.
 dump; grep -oE 'text="[^"]+"' build/u.xml | head -6; p=$(at "Always allow.*"); [ -z "$p" ] || { adb shell input tap $p; sleep 1; }

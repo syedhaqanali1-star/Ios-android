@@ -110,12 +110,12 @@ public final class ImportActivity extends Activity {
         exact.addView(button(R.string.copy_exact_go, true, this::exact), Ui.at(Ui.FULL, ui.dp(50), ui.dp(16), ui.dp(6), ui.dp(16), ui.dp(12)));
         exact.addView(button(R.string.copy_grey, false, () -> ui.go(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)))),
                 Ui.at(Ui.FULL, ui.dp(46), ui.dp(16), 0, ui.dp(16), ui.dp(18)));
+        LinearLayout kept = card(R.string.file_open, R.string.file_how);
+        kept.addView(button(R.string.file_pick, false, this::pickFile), Ui.at(Ui.FULL, ui.dp(48), ui.dp(16), ui.dp(6), ui.dp(16), ui.dp(18)));
+
         TextView or = ui.text(getString(R.string.copy_or), 14, ui.t.faint);
         or.setPadding(ui.dp(16), ui.dp(22), ui.dp(16), 0);
         all.addView(or);
-
-        LinearLayout kept = card(R.string.file_open, R.string.file_how);
-        kept.addView(button(R.string.file_pick, false, this::pickFile), Ui.at(Ui.FULL, ui.dp(48), ui.dp(16), ui.dp(6), ui.dp(16), ui.dp(18)));
 
         LinearLayout one = card(R.string.copy_step1, R.string.copy_step1_how);
         one.addView(button(R.string.copy_open, false, this::old), Ui.at(Ui.FULL, ui.dp(48), ui.dp(16), ui.dp(6), ui.dp(16), ui.dp(18)));
