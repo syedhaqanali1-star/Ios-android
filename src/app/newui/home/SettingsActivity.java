@@ -136,10 +136,12 @@ public final class SettingsActivity extends Activity {
         g.addView(icons());
 
         g = group(all, R.string.home_screen);
+        LinearLayout ofHome = g;
         sizes(g, R.string.columns, Prefs.COLUMNS, Prefs.columns(this), new int[] {4, 5, 6}, new String[] {"4", "5", "6"});
         sizes(g, R.string.rows, Prefs.ROWS, Prefs.rows(this), new int[] {5, 6, 7, 8}, new String[] {"5", "6", "7", "8"});
         sizes(g, R.string.icon_size, Prefs.SIZE, Prefs.icon(this), new int[] {50, 58, 66}, new String[] {getString(R.string.small), getString(R.string.medium), getString(R.string.big)});
         flip(g, R.drawable.ic_info, R.string.labels, Prefs.LABELS);
+        flip(g, R.drawable.ic_info, R.string.phone_font, Prefs.FONT);
         row(g, R.drawable.ic_picture, R.string.copy_home, "", v -> startActivity(new Intent(this, ImportActivity.class)));
         {
             String town = Weather.town(this);
@@ -171,6 +173,7 @@ public final class SettingsActivity extends Activity {
         });
         row(g, R.drawable.ic_apps, R.string.arrange, "", v -> ui.menu(getString(R.string.arrange_sure), new CharSequence[] {getString(R.string.arrange_yes), getString(R.string.cancel)}, i -> {
             if (i == 0) Plan.grid(this);
+            if (i == 0) Prefs.of(this).edit().putBoolean("shelf-new", true).commit();
             if (i == 0) Prefs.of(this).edit().remove(Prefs.LAYOUT).remove(Prefs.DOCK).putInt(Prefs.COLUMNS, Prefs.columns(this)).putLong("arranged", System.currentTimeMillis()).commit();
             if (i == 0) Toast.makeText(this, R.string.arranged, Toast.LENGTH_SHORT).show();
         }));
@@ -197,9 +200,10 @@ public final class SettingsActivity extends Activity {
         if (big != null) row(g, R.drawable.ic_apps, R.string.open_desktop, "", v -> Dex.begin(this, big.getDisplayId()));
         row(g, R.drawable.ic_home, R.string.home_app, onOff(Prefs.isDefaultHome(this)), v -> go(new Intent(Settings.ACTION_HOME_SETTINGS)));
         int y = scroll.getScrollY();
-        if (getIntent().getBooleanExtra("wallpaper", false)) {
-            getIntent().removeExtra("wallpaper");
-            scroll.postDelayed(() -> scroll.smoothScrollTo(0, Math.max(0, pictures.getTop() - ui.dp(60))), 350);
+        String to = getIntent().getStringExtra("to");
+        if (to != null) {
+            getIntent().removeExtra("to");
+            scroll.postDelayed(() -> scroll.smoothScrollTo(0, Math.max(0, ("home".equals(to) ? ofHome : pictures).getTop() - ui.dp(60))), 350);
         }
         scroll.removeAllViews();
         scroll.addView(all);

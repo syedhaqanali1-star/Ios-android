@@ -22,6 +22,7 @@ final class Pager extends HorizontalScrollView {
     int page = 1;
     private final Watcher watcher;
     private final LinearLayout strip;
+    private float back;  // how far the pages stand back, each on its own card
     private float downX;
     private boolean waits;  // for the pages to have their places
     private VelocityTracker speed;
@@ -57,6 +58,18 @@ final class Pager extends HorizontalScrollView {
         strip.addView(v, new LinearLayout.LayoutParams(getWidth(), getHeight()));
     }
 
+    void back(float u) {
+        back = u;
+        place();
+    }
+
+    void removeLast() {
+        strip.removeViewAt(count() - 1);
+        if (page < count()) return;
+        page = count() - 1;
+        stay();
+    }
+
     /** After the pages were laid anew. */
     void stay() {
         page = Math.max(0, Math.min(count() - 1, page));
@@ -80,9 +93,10 @@ final class Pager extends HorizontalScrollView {
         for (int i = 0; i < count(); i++) {
             float far = Math.min(1, Math.abs(at - i));
             View v = view(i);
-            v.setScaleX(1 - 0.10f * far);
-            v.setScaleY(1 - 0.10f * far);
-            v.setAlpha(1 - 0.65f * far);
+            float s = (1 - 0.10f * far) * (1 - back) + 0.88f * back;
+            v.setScaleX(s);
+            v.setScaleY(s);
+            v.setAlpha(1 - 0.65f * far * (1 - back));
         }
         watcher.moved(at);
     }

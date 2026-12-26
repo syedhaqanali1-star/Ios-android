@@ -38,6 +38,7 @@ cat > build/test-home.json <<'J'
  {"row": 4, "column": 0, "w": 3, "h": 1, "widget": ["com.example.three"]}, {"row": 4, "column": 4, "app": ["com.android.settings"]},
  {"row": 5, "column": 0, "w": 4, "h": 1, "widget": ["name:five star"], "card": "search"}],
  [{"row": 0, "column": 1, "w": 3, "h": 2, "widget": ["com.example.three"]}, {"row": 3, "column": 0, "w": 5, "h": 1, "widget": ["com.example.one"]}, {"row": 5, "column": 0, "app": ["com.google.android.apps.messaging"]}]],
+ "drawer": [[{"folder": "Google", "apps": ["every:google", "name:gmail", "name:maps"]}, {"app": ["com.android.settings"]}, {"app": ["name:clock"]}], [{"app": ["name:youtube"]}, {"folder": "", "apps": ["name:two", "name:three"]}]],
  "dock": [{"app": ["com.android.chrome"]}, {"app": ["com.example.none"]}, {"app": ["com.google.android.apps.photos"]}, {"app": ["name:five"]}]}
 J
 dump() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb exec-out cat /sdcard/u.xml | sed 's/></>\n</g' > build/u.xml; }
@@ -51,4 +52,5 @@ adb exec-out screencap -p > $OUT/file-found.png; tap "Use it for my whole home s
 dump; grep -oE 'text="[^"]+"' build/u.xml | head -6; p=$(at "Always allow.*"); [ -z "$p" ] || { adb shell input tap $p; sleep 1; }
 n=0; for i in $(seq 14); do dump; p=$(at "(Create|CREATE|Allow|ALLOW)"); [ -n "$p" ] || break; adb shell input tap $p; n=$((n+1)); sleep 4; done; echo "asked $n times"
 sleep 15; adb shell input keyevent HOME; sleep 3; adb exec-out screencap -p > $OUT/file-1.png; adb shell input swipe 900 1000 150 1000 150; sleep 3; adb exec-out screencap -p > $OUT/file-2.png
+adb shell input keyevent HOME; sleep 2; adb shell input swipe 540 1500 540 500 250; sleep 3; adb exec-out screencap -p > $OUT/file-3.png; adb shell input swipe 900 1100 200 1100 150; sleep 2; adb exec-out screencap -p > $OUT/file-4.png
 adb logcat -d -s NewUI | cut -c32-200 | grep -E "from the file|widget|copied" ; dump; [ -z "$(adb logcat -d -b crash | grep -A3 "$PKG")" ]; echo "all passed"

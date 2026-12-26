@@ -75,6 +75,17 @@ final class Plan {
         }
     }
 
+    /** The list of all apps as the kept file has it; as it is, where that says nothing of it. */
+    static void shelf(Context c, List<App> apps) {
+        if (!file(c).exists()) return;
+        try (FileInputStream in = new FileInputStream(file(c))) {
+            JSONArray drawer = new JSONObject(text(in)).optJSONArray("drawer");
+            if (drawer != null) Shelf.take(c, drawer, apps);
+        } catch (IOException | JSONException | RuntimeException e) {
+            android.util.Log.w("NewUI", "the kept list of apps was not read", e);
+        }
+    }
+
     // ---- out of a file ----
 
     static Store read(Context c, String text, List<App> apps) throws JSONException {
@@ -105,7 +116,7 @@ final class Plan {
     }
 
     /** One of the names an app is given by: its package, all of its id, or, after "name:", a part of its name. */
-    private static App app(JSONArray any, List<App> apps) {
+    static App app(JSONArray any, List<App> apps) {
         for (int i = 0; any != null && i < any.length(); i++) {
             String s = any.optString(i);
             for (App a : apps) if (a.id().equals(s) || a.pkg().equals(s)) return a;
@@ -189,7 +200,7 @@ final class Plan {
         }
         for (Store.Item i : s.dock) dock.put(put(c, i));
         return new JSONObject().put("newui", 1).put("columns", s.columns).put("rows", s.rows).put("labels", Prefs.on(c, Prefs.LABELS)).put("icons", Prefs.text(c, Prefs.ICONS))
-                .put("pages", pages).put("dock", dock).toString(1);
+                .put("font", Prefs.on(c, Prefs.FONT) ? "phone" : "own").put("pages", pages).put("dock", dock).put("drawer", Shelf.give(c)).toString(1);
     }
 
     private static JSONObject put(Context c, Store.Item i) throws JSONException {

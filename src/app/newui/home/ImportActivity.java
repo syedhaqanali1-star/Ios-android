@@ -312,7 +312,7 @@ public final class ImportActivity extends Activity {
     private void keep() {
         SharedPreferences p = Prefs.of(this);
         p.edit().putString("layout-before", p.getString(Prefs.LAYOUT, "")).putString("dock-before", p.getString(Prefs.DOCK, "[]")).putInt("columns-before", Prefs.columns(this)).putInt("rows-before", Prefs.rows(this))
-                .putInt("layout-columns-before", p.getInt("layout-columns", Prefs.columns(this))).putInt("layout-rows-before", p.getInt("layout-rows", Prefs.rows(this))).putString("icons-before", Prefs.text(this, Prefs.ICONS)).putBoolean("labels-before", Prefs.on(this, Prefs.LABELS)).commit();
+                .putInt("layout-columns-before", p.getInt("layout-columns", Prefs.columns(this))).putInt("layout-rows-before", p.getInt("layout-rows", Prefs.rows(this))).putString("icons-before", Prefs.text(this, Prefs.ICONS)).putBoolean("labels-before", Prefs.on(this, Prefs.LABELS)).putBoolean("font-before", Prefs.on(this, Prefs.FONT)).putString("shelf-before", p.getString("shelf", "[]")).putBoolean("own-before", Shelf.own(this)).commit();
     }
 
     private void take(Store s) {
@@ -331,6 +331,8 @@ public final class ImportActivity extends Activity {
                 org.json.JSONObject o = new org.json.JSONObject(file);
                 SharedPreferences.Editor e = Prefs.of(this).edit().putBoolean(Prefs.LABELS, o.optBoolean("labels", true));
                 if (o.has("icons")) e.putString(Prefs.ICONS, o.getString("icons"));
+                if (o.has("font")) e.putBoolean(Prefs.FONT, "phone".equals(o.getString("font")));
+                if (o.has("drawer")) e.putBoolean("shelf-new", true).putBoolean(Prefs.LIST, false);
                 e.commit();
             } catch (org.json.JSONException x) {
                 android.util.Log.w("NewUI", "a file without a look", x);
@@ -391,7 +393,8 @@ public final class ImportActivity extends Activity {
         if (was.isEmpty()) e.remove(Prefs.LAYOUT);
         else e.putString(Prefs.LAYOUT, was);
         if (p.contains("icons-before")) e.putString(Prefs.ICONS, p.getString("icons-before", Prefs.NIGHT)).putBoolean(Prefs.LABELS, p.getBoolean("labels-before", true));
-        e.remove("icons-before").remove("labels-before").remove("layout-before").remove("dock-before").remove("columns-before").remove("rows-before").remove("layout-columns-before").remove("layout-rows-before").commit();
+        if (p.contains("shelf-before")) e.putString("shelf", p.getString("shelf-before", "[]")).putBoolean("shelf-own", p.getBoolean("own-before", false)).putBoolean(Prefs.FONT, p.getBoolean("font-before", false)).remove("shelf-new");
+        e.remove("shelf-before").remove("own-before").remove("font-before").remove("icons-before").remove("labels-before").remove("layout-before").remove("dock-before").remove("columns-before").remove("rows-before").remove("layout-columns-before").remove("layout-rows-before").commit();
         Toast.makeText(this, R.string.copy_back, Toast.LENGTH_SHORT).show();
         home();
     }

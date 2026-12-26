@@ -32,7 +32,9 @@ home; sleep 14; shot home 1
 adb shell settings put secure long_press_timeout 400; adb shell settings get secure long_press_timeout
 # As a finger does it: down, held, moved, up.
 carry() { set -- $1 $2; adb shell "input motionevent DOWN $1 $2; sleep 1.2; for i in 1 2 3 4 5 6 7 8; do input motionevent MOVE \$(($1+($3-$1)*i/8)) \$(($2+($4-$2)*i/8)); done; sleep 0.5; input motionevent UP $3 $4"; }
-echo "== drawer"; adb shell input swipe 540 1500 540 500 250; shot drawer 3; [ -n "$(at All)" ]; crashed
+echo "== drawer"; adb shell input swipe 540 1500 540 500 250; shot drawer 3; [ -n "$(at More)" ]; adb shell input swipe 900 1100 200 1100 150; shot drawer-2 2; adb shell input swipe 200 1100 900 1100 150; sleep 2
+dump; set -- $(at Calculator); [ -n "$1" ] || set -- $(at Calendar); adb shell input swipe $1 $2 $1 $2 1300; sleep 2; shot drawer-menu 1; tap Folder; tap "New folder"; shot drawer-new 2; adb shell input text Handy; adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; shot drawer-folder 2; [ -n "$(at Handy)" ]; tap Handy; shot drawer-open 1; adb shell input keyevent BACK; sleep 2; [ -n "$(at More)" ]
+tap More; tap "Show as one long list"; shot drawer-list 2; [ -n "$(at All)" ]; tap More; tap "Show as pages"; sleep 1; [ -n "$(at Handy)" ]; crashed
 adb shell input swipe 540 700 540 1700 250; sleep 2
 echo "== search"; adb shell input swipe 540 900 540 1500 200; sleep 2; adb shell input text "12*4"; shot sum 3; [ -n "$(at '= 48')" ]
 adb shell input keyevent 67 67 67 67; adb shell input text "bat"; shot search 3; [ -n "$(at Battery)" ]; tap Close; crashed
@@ -54,7 +56,7 @@ adb shell input keyevent BACK; sleep 1; tap "Search engine"; shot engines 5; tap
 tap "Search engine"; tap Remove; tap "Search engine"; tap Oklyro; shot oklyro 5; [ -n "$(at 'Search Oklyro for “best phone”')" ]; tap "Search engine"; tap DuckDuckGo
 adb logcat -d -s NewUI | grep -oE "sign of.*" | sort -u; tap Close; [ -n "$(at 'Search DuckDuckGo')" ]; crashed
 echo "== a widget of another app"; adb shell appwidget grantbind --package "$PKG" --user 0; hold() { adb shell input swipe 540 300 540 300 1500; sleep 2; tap "Edit home"; }
-adb shell input swipe 540 300 540 300 1500; sleep 2; shot widget-menu 1; tap "Edit home"; shot edit 2; adb shell input swipe 800 1000 250 1000 200; shot edit-next 2; adb shell input keyevent BACK; sleep 2; home; [ -z "$(at Customize)" ]
+adb shell input swipe 540 300 540 300 1500; sleep 2; shot widget-menu 1; tap "Edit home"; shot edit 2; adb shell input swipe 800 1000 250 1000 200; shot edit-next 2; adb shell input swipe 800 1000 250 1000 200; shot edit-plus 2; tap "Add a page"; shot edit-added 1; adb shell input keyevent BACK; sleep 2; home; [ -z "$(at Customize)" ]
 hold; tap Widgets; shot widgets 2; for i in $(seq 14); do p=$(at "Calendar, .*"); [ -z "$p" ] || break; adb shell input swipe 540 1600 540 1000 300; sleep 1; done; adb shell input tap $p; sleep 2
 for i in $(seq 14); do p=$(at "Calendar schedule"); [ -z "$p" ] || break; adb shell input swipe 540 1600 540 1000 300; sleep 1; done; shot widgets-open 1; echo "the schedule at $p"; [ -n "$p" ]; adb shell input tap $p; shot widget 7; if ! top | grep -q HomeActivity; then echo "its own page: $(top)"; dump; grep -oE 'text="[^"]+"' build/u.xml | head; p=$(at "(Done|DONE|Add|ADD|Save|SAVE|OK|Add widget)"); [ -z "$p" ] || adb shell input tap $p; shot widget 5; fi
 adb shell dumpsys appwidget | tr -d '\r' | grep -A14 "^Widgets:" | grep -c "$PKG" ; crashed

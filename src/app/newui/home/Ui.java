@@ -59,15 +59,21 @@ final class Ui {
         mid = Sky.mid();
         soft = Sky.soft();
         t = Theme.of(a, soft);
-        medium = face(500);
-        regular = face(400);
-        bold = face(600);
+        boolean own = Prefs.on(a, Prefs.FONT);
+        medium = own ? theirs(500) : face(500);
+        regular = own ? theirs(400) : face(400);
+        bold = own ? theirs(600) : face(600);
     }
 
     private static int realHeight(Activity a, DisplayMetrics m) {
         DisplayMetrics real = new DisplayMetrics();
         a.getWindowManager().getDefaultDisplay().getRealMetrics(real);
         return real.widthPixels == m.widthPixels ? real.heightPixels : m.heightPixels;
+    }
+
+    /** The font the user has chosen for the whole phone. */
+    private static Typeface theirs(int weight) {
+        return Typeface.create(Typeface.DEFAULT, weight > 500 ? Typeface.BOLD : Typeface.NORMAL);
     }
 
     /** Roboto, which every Android has, in the weight asked for; not the font a phone's maker lets the user put over it. */

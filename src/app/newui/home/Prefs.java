@@ -15,7 +15,7 @@ import java.util.Calendar;
 final class Prefs {
     static final String THEME = "theme", ACCENT = "accent", SKY = "sky", ICONS = "icons", COLUMNS = "columns", ROWS = "rows", SIZE = "icon-size", LABELS = "labels",
             TOP = "top", PULL = "pull", LOCK = "lock", LOCK_TEXT = "lock-text", DEX = "dex", LAYOUT = "layout", DOCK = "dock", NOTE = "note",
-            WIDGETS = "widgets", DESK = "desk-dock";
+            WIDGETS = "widgets", DESK = "desk-dock", FONT = "font", LIST = "list";
     static final String CRYSTAL = "crystal", SMOKE = "smoke", FROST = "frost", AURORA = "aurora", AUTO = "auto";
     static final String ENGINE = "engine", PHONE = "phone", NIGHT = "night", GLASS = "glass", ORIGINAL = "original", LINE = "line", BUBBLE = "bubble";
     static final String PHOTO = "photo";
@@ -46,7 +46,7 @@ final class Prefs {
     }
 
     static boolean on(Context c, String key) {
-        return of(c).getBoolean(key, !LOCK_TEXT.equals(key));
+        return of(c).getBoolean(key, !LOCK_TEXT.equals(key) && !FONT.equals(key) && !LIST.equals(key));
     }
 
     static int accent(Context c) {
@@ -77,7 +77,7 @@ final class Prefs {
     /** All that the screens are built from: where it changes, they are built again. The living sky changes by the hour. */
     static String look(Context c) {
         String sky = text(c, SKY);
-        return of(c).getLong("arranged", 0) + text(c, THEME) + accent(c) + text(c, ICONS) + hidden(c).size() + ":" + columns(c) + "x" + rows(c) + "/" + icon(c) + on(c, LABELS) + text(c, ENGINE) + sky
+        return of(c).getLong("arranged", 0) + text(c, THEME) + accent(c) + text(c, ICONS) + hidden(c).size() + ":" + columns(c) + "x" + rows(c) + "/" + icon(c) + on(c, LABELS) + on(c, FONT) + text(c, ENGINE) + sky
                 + (PHOTO.equals(sky) ? photo(c).lastModified() : "living".equals(sky) ? Calendar.getInstance().get(Calendar.HOUR_OF_DAY) : 0);
     }
 
