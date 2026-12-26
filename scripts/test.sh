@@ -63,7 +63,7 @@ adb shell dumpsys appwidget | tr -d '\r' | grep -A14 "^Widgets:" | grep -c "$PKG
 adb logcat -d -s NewUI | grep "a widget" || true; top
 W=$(grep -m1 -oE 'package="com.google.android.calendar"[^>]*bounds="[^"]*"' <(dump; cat build/u.xml) | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); echo "the widget at $W"; [ -n "$W" ]
 if [ -n "$W" ]; then set -- $W; adb shell input swipe $1 $2 $1 $2 1500; sleep 2; tap Resize; shot resize 1; adb shell input keyevent BACK; sleep 2; fi; home; crashed
-echo "== customize"; look() { hold; tap Customize; }
+echo "== customize"; look() { hold; tap Themes; }
 look; shot settings 3; top | grep -q SettingsActivity; crashed
 for t in Smoke Frost Aurora Match; do tap $t; adb shell input keyevent BACK; shot theme-$t 4; top | grep -q HomeActivity; look; done
 tap Crystal; for i in Original Line Bubble; do adb shell input swipe 900 1850 500 1850 400; sleep 2; tap $i; adb shell input keyevent BACK; shot icons-$i 6; look; done

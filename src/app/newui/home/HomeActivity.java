@@ -774,7 +774,7 @@ public final class HomeActivity extends Activity {
                 ImageView v = new ImageView(this);
                 v.setImageDrawable(item.apps.get(i).icon.getConstantState().newDrawable(getResources()));
                 FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(small, small);
-                at.leftMargin = from + i % across * (small + gap);
+                at.leftMargin = n == 1 ? (size - small) / 2 : from + i % across * (small + gap);
                 at.topMargin = n < 3 ? (size - small) / 2 : from + i / across * (small + gap);
                 box.addView(v, at);
             }
