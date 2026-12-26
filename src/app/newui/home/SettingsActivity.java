@@ -130,6 +130,7 @@ public final class SettingsActivity extends Activity {
         g.addView(colours);
 
         g = group(all, R.string.wallpaper);
+        LinearLayout pictures = g;
         g.addView(skies());
         g = group(all, R.string.icon_style);
         g.addView(icons());
@@ -196,6 +197,10 @@ public final class SettingsActivity extends Activity {
         if (big != null) row(g, R.drawable.ic_apps, R.string.open_desktop, "", v -> Dex.begin(this, big.getDisplayId()));
         row(g, R.drawable.ic_home, R.string.home_app, onOff(Prefs.isDefaultHome(this)), v -> go(new Intent(Settings.ACTION_HOME_SETTINGS)));
         int y = scroll.getScrollY();
+        if (getIntent().getBooleanExtra("wallpaper", false)) {
+            getIntent().removeExtra("wallpaper");
+            scroll.postDelayed(() -> scroll.smoothScrollTo(0, Math.max(0, pictures.getTop() - ui.dp(60))), 350);
+        }
         scroll.removeAllViews();
         scroll.addView(all);
         scroll.post(() -> scroll.scrollTo(0, y));

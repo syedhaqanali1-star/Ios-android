@@ -54,6 +54,11 @@ final class Store {
             return apps.isEmpty();
         }
 
+        /** A folder over several places, its apps to be opened right there. */
+        boolean wide() {
+            return folder() && (w > 1 || h > 1);
+        }
+
         String title() {
             if (large()) return "";
             return folder() ? name : apps.get(0).name;
@@ -125,7 +130,9 @@ final class Store {
             JSONArray d = new JSONArray(Prefs.of(c).getString(Prefs.DOCK, "[]"));
             for (int i = 0; i < d.length() && dock.size() < DOCK; i++) {
                 Item item = read(d.getJSONObject(i), by);
-                if (item != null) dock.add(item);
+                if (item == null) continue;
+                item.w = item.h = 1;
+                dock.add(item);
             }
         } catch (JSONException | NumberFormatException e) {
             pages.clear();
@@ -216,6 +223,8 @@ final class Store {
                 out[i].provider = it.widget != 0 ? provider.apply(it.widget) : it.provider;
             } else {
                 out[i] = it.folder() ? new Item(it.name, it.apps) : new Item(it.apps.get(0));
+                out[i].w = it.w;
+                out[i].h = it.h;
             }
         }
         return out;
@@ -257,7 +266,7 @@ final class Store {
         for (int y = 0; y < item.h; y++) for (int x = 0; x < item.w; x++) {
             Item i = on[place + y * columns + x];
             if (i == null || i == item) continue;
-            if (i.large()) return false;
+            if (i.large() || i.wide()) return false;
             gone.add(i);
         }
         for (int i = 0; i < at.length; i++) if (at[i] == item || gone.contains(at[i])) at[i] = null;
@@ -296,7 +305,11 @@ final class Store {
             if (a != null) in.add(a);  // else it was uninstalled
         }
         if (in.isEmpty()) return null;
-        return o.has("name") && in.size() > 1 ? new Item(o.getString("name"), in) : new Item(in.get(0));
+        if (!o.has("name") || in.size() < 2) return new Item(in.get(0));
+        Item f = new Item(o.getString("name"), in);
+        f.w = Math.max(1, o.optInt("w", 1));
+        f.h = Math.max(1, o.optInt("h", 1));
+        return f;
     }
 
     private static JSONObject write(Item item) throws JSONException {
@@ -310,7 +323,7 @@ final class Store {
         JSONArray keys = new JSONArray();
         for (App a : item.apps) keys.put(a.id());
         JSONObject o = new JSONObject().put("apps", keys);
-        return item.folder() ? o.put("name", item.name) : o;
+        return item.folder() ? o.put("name", item.name).put("w", item.w).put("h", item.h) : o;
     }
 
     void save() {

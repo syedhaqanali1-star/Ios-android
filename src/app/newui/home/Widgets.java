@@ -123,62 +123,138 @@ final class Widgets {
         android.content.pm.PackageManager pm = ui.a.getPackageManager();
         all.sort((x, y) -> order.compare(app(x) + x.loadLabel(pm), app(y) + y.loadLabel(pm)));
         LinearLayout rows = ui.column();
-        rows.setPadding(0, ui.dp(14), 0, ui.dp(14));
+        rows.setPadding(ui.dp(14), ui.dp(16), ui.dp(14), ui.dp(14));
+        rows.setMinimumHeight(ui.a.getResources().getDisplayMetrics().heightPixels * 3 / 4);
         Dialog[] d = new Dialog[1];
-        TextView over = ui.text(title, 18, ui.t.ink);
+        TextView over = ui.text(title, 20, ui.t.ink);
         over.setTypeface(ui.bold);
-        over.setPadding(ui.dp(22), ui.dp(8), ui.dp(22), ui.dp(6));
+        over.setGravity(Gravity.CENTER);
+        over.setPadding(0, ui.dp(6), 0, ui.dp(14));
         rows.addView(over);
         if (cards != null) {
-            TextView own = ui.text(ui.a.getString(R.string.app_name), 13, ui.t.accent);
-            own.setTypeface(ui.bold);
-            own.setPadding(ui.dp(22), ui.dp(12), ui.dp(22), ui.dp(4));
-            rows.addView(own);
-            for (int k = 0; k < Top.KINDS.length; k++) {
-                String kind = Top.KINDS[k];
-                TextView v = ui.text(ui.a.getString(Top.NAMES[k]) + "   " + Top.SIZES[k][0] + " \u00D7 " + Top.SIZES[k][1], 16, ui.t.ink);
-                v.setGravity(Gravity.CENTER_VERTICAL);
-                v.setPadding(ui.dp(22), 0, ui.dp(22), 0);
-                v.setBackground(ui.ripple());
-                v.setOnClickListener(x -> {
-                    d[0].dismiss();
-                    cards.accept(kind);
-                });
-                rows.addView(v, Ui.at(Ui.FULL, ui.dp(46)));
-            }
-        }
-        String last = null;
-        for (AppWidgetProviderInfo i : all) {
-            String app = app(i);
-            if (!app.equals(last)) {
-                TextView head = ui.text(app, 13, ui.t.accent);
-                head.setTypeface(ui.bold);
-                head.setPadding(ui.dp(22), ui.dp(14), ui.dp(22), ui.dp(4));
-                rows.addView(head);
-                last = app;
-            }
-            LinearLayout row = ui.row();
-            row.setPadding(ui.dp(22), ui.dp(7), ui.dp(22), ui.dp(7));
-            row.setBackground(ui.ripple());
-            ImageView icon = new ImageView(ui.a);
-            Drawable seen = null;
+            Drawable own = null;
             try {
-                seen = i.loadPreviewImage(ui.a, 0);
-                if (seen == null) seen = i.loadIcon(ui.a, 0);
-            } catch (RuntimeException e) {
+                own = pm.getApplicationIcon(ui.a.getPackageName());
+            } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+                // This very app is there.
+            }
+            group(rows, own, ui.a.getString(R.string.app_name), Top.KINDS.length, true, tiles -> {
+                for (int k = 0; k < Top.KINDS.length; k++) {
+                    String kind = Top.KINDS[k];
+                    ImageView sign = ui.icon(SIGNS[k], ui.t.accent, 0);
+                    tile(tiles, sign, ui.dp(34), ui.a.getString(Top.NAMES[k]), Top.SIZES[k][0], Top.SIZES[k][1], () -> {
+                        d[0].dismiss();
+                        cards.accept(kind);
+                    });
+                }
+            });
+        }
+        android.util.DisplayMetrics m = ui.a.getResources().getDisplayMetrics();
+        int columns = Prefs.columns(ui.a), lines = Prefs.rows(ui.a);
+        float w = (m.widthPixels - 2f * ui.dp(10)) / columns, h = m.heightPixels * 0.74f / lines;
+        for (int from = 0; from < all.size();) {
+            int to = from + 1;
+            String name = app(all.get(from)), pkg = all.get(from).provider.getPackageName();
+            while (to < all.size() && app(all.get(to)).equals(name)) to++;
+            List<AppWidgetProviderInfo> of = all.subList(from, to);
+            Drawable icon = null;
+            try {
+                icon = pm.getApplicationIcon(pkg);
+            } catch (android.content.pm.PackageManager.NameNotFoundException e) {
                 // It goes without a picture.
             }
-            icon.setImageDrawable(seen);
-            row.addView(icon, Ui.at(ui.dp(64), ui.dp(48), 0, 0, ui.dp(14), 0));
-            row.addView(ui.text(i.loadLabel(pm), 16, ui.t.ink), new LinearLayout.LayoutParams(0, Ui.WRAP, 1));
-            row.setOnClickListener(v -> {
-                d[0].dismiss();
-                then.accept(i);
+            // The previews are drawn only as an app is opened: all at once would take long.
+            group(rows, icon, name, of.size(), false, tiles -> {
+                for (AppWidgetProviderInfo i : of) {
+                    ImageView seen = new ImageView(ui.a);
+                    try {
+                        Drawable p = i.loadPreviewImage(ui.a, 0);
+                        seen.setImageDrawable(p == null ? i.loadIcon(ui.a, 0) : p);
+                    } catch (RuntimeException e) {
+                        // It goes without a picture.
+                    }
+                    int[] size = size(i, w, h, columns, lines);
+                    tile(tiles, seen, Ui.FULL, i.loadLabel(pm), size[0], size[1], () -> {
+                        d[0].dismiss();
+                        then.accept(i);
+                    });
+                }
             });
-            rows.addView(row);
+            from = to;
         }
         if (all.isEmpty()) rows.addView(ui.text(ui.a.getString(R.string.no_widgets), 16, ui.t.ink));
-        d[0] = ui.sheet(rows, ui.dp(380), Gravity.CENTER);
+        d[0] = ui.sheet(rows, ui.dp(400), Gravity.BOTTOM);
+    }
+
+    private static final int[] SIGNS = {R.drawable.ic_alarm, R.drawable.ic_spark, R.drawable.ic_apps, R.drawable.ic_sun, R.drawable.ic_bolt, R.drawable.ic_search, R.drawable.ic_month};
+
+    /** An app with its widgets under it, which come out as it is tapped. */
+    private void group(LinearLayout rows, Drawable icon, CharSequence name, int count, boolean open, Consumer<LinearLayout> fill) {
+        LinearLayout box = ui.column();
+        ui.clear(box, 24);
+        LinearLayout head = ui.row(), tiles = ui.column();
+        String many = ui.a.getResources().getQuantityString(R.plurals.widgets_of, count, count);
+        head.setPadding(ui.dp(14), 0, ui.dp(16), 0);
+        head.setBackground(ui.ripple());
+        head.setContentDescription(name + ", " + many);
+        ImageView i = new ImageView(ui.a);
+        i.setImageDrawable(icon);
+        head.addView(i, Ui.at(ui.dp(38), ui.dp(38), 0, 0, ui.dp(14), 0));
+        LinearLayout words = ui.column();
+        TextView t = ui.text(name, 16, ui.t.ink), n = ui.text(many, 13, ui.t.faint);
+        t.setTypeface(ui.bold);
+        n.setPadding(0, ui.dp(4), 0, 0);
+        words.addView(t);
+        words.addView(n);
+        head.addView(words, new LinearLayout.LayoutParams(0, Ui.WRAP, 1));
+        ImageView more = ui.icon(R.drawable.ic_down, ui.t.faint, 0);
+        head.addView(more, Ui.at(ui.dp(20), ui.dp(20)));
+        box.addView(head, Ui.at(Ui.FULL, ui.dp(64)));
+        tiles.setPadding(ui.dp(8), 0, ui.dp(8), ui.dp(10));
+        tiles.setVisibility(View.GONE);
+        box.addView(tiles);
+        head.setOnClickListener(v -> {
+            boolean on = tiles.getVisibility() != View.VISIBLE;
+            if (on && tiles.getChildCount() == 0) fill.accept(tiles);
+            tiles.setVisibility(on ? View.VISIBLE : View.GONE);
+            more.animate().rotation(on ? 180 : 0).setDuration(180).start();
+        });
+        if (open) head.performClick();
+        rows.addView(box, Ui.at(Ui.FULL, Ui.WRAP, 0, 0, 0, ui.dp(9)));
+    }
+
+    /** One widget: how it looks, its name and how many places it takes. Two in a row. */
+    private void tile(LinearLayout tiles, ImageView seen, int size, CharSequence name, int w, int h, Runnable go) {
+        LinearLayout row = tiles.getChildCount() == 0 ? null : (LinearLayout) tiles.getChildAt(tiles.getChildCount() - 1);
+        if (row == null || row.getTag() != null) {
+            row = ui.row();
+            row.setGravity(Gravity.TOP);
+            tiles.addView(row, Ui.at(Ui.FULL, Ui.WRAP));
+            row.addView(ui.space(0, 1, 1));
+            row.addView(ui.space(0, 1, 1));
+        }
+        int side = ((View) row.getChildAt(0)).getTag() == null ? 0 : 1;
+        LinearLayout v = ui.column();
+        v.setTag(name);
+        v.setGravity(Gravity.CENTER_HORIZONTAL);
+        v.setPadding(ui.dp(5), ui.dp(5), ui.dp(5), ui.dp(9));
+        android.widget.FrameLayout pane = new android.widget.FrameLayout(ui.a);
+        ui.clear(pane, 20);
+        seen.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        android.widget.FrameLayout.LayoutParams in = new android.widget.FrameLayout.LayoutParams(size, size, Gravity.CENTER);
+        if (size == Ui.FULL) in.setMargins(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10));
+        pane.addView(seen, in);
+        v.addView(pane, Ui.at(Ui.FULL, ui.dp(size == Ui.FULL ? 112 : 72)));
+        TextView t = ui.text(name, 14, ui.t.ink), s = ui.text(w + " \u00D7 " + h, 12, ui.t.faint);
+        t.setPadding(0, ui.dp(8), 0, 0);
+        s.setPadding(0, ui.dp(3), 0, 0);
+        v.addView(t);
+        v.addView(s);
+        ui.press(v);
+        v.setOnClickListener(x -> go.run());
+        row.removeViewAt(side);
+        row.addView(v, side, new LinearLayout.LayoutParams(0, Ui.WRAP, 1));
+        if (side == 1) row.setTag("full");
     }
 
     String app(AppWidgetProviderInfo i) {

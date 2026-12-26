@@ -41,12 +41,13 @@ import java.util.Map;
  * for the PIN or the finger as ever. This screen never sees them.
  */
 public final class LockActivity extends Activity {
-    private static final int CARDS = 4;
+    private static final int CARDS = 3;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable changed = () -> main.post(this::fill);
     private Ui ui;
     private LinearLayout page, cards;
     private Horizon horizon;
+    private NowBar bar;
     private ImageView torch;
     private String light;
     private boolean lit;
@@ -56,7 +57,7 @@ public final class LockActivity extends Activity {
         @Override public void onReceive(Context c, Intent i) { leave(); }
     };
     private final BroadcastReceiver minute = new BroadcastReceiver() {
-        @Override public void onReceive(Context c, Intent i) { horizon.invalidate(); }
+        @Override public void onReceive(Context c, Intent i) { horizon.invalidate(); bar.now(); }
     };
     private final CameraManager.TorchCallback torchState = new CameraManager.TorchCallback() {
         @Override public void onTorchModeChanged(String id, boolean on) {
@@ -95,6 +96,7 @@ public final class LockActivity extends Activity {
         super.onStart();
         registerReceiver(minute, new IntentFilter(Intent.ACTION_TIME_TICK));
         horizon.invalidate();
+        bar.now();
         Notes.watch(changed);
         fill();
     }
@@ -193,6 +195,11 @@ public final class LockActivity extends Activity {
         cards = ui.column();
         page.addView(cards, Ui.at(Ui.FULL, Ui.WRAP));
 
+        bar = new NowBar(ui);
+        LinearLayout.LayoutParams low = Ui.at(ui.dp(252), ui.dp(58), 0, ui.dp(16), 0, 0);
+        low.gravity = Gravity.CENTER_HORIZONTAL;
+        page.addView(bar, low);
+
         LinearLayout keys = ui.row();
         torch = key(R.drawable.ic_torch, R.string.torch);
         torch.setVisibility(light == null ? View.INVISIBLE : View.VISIBLE);
@@ -216,7 +223,7 @@ public final class LockActivity extends Activity {
         keys.addView(torch, Ui.at(ui.dp(58), ui.dp(58)));
         keys.addView(hint, new LinearLayout.LayoutParams(0, Ui.WRAP, 1));
         keys.addView(camera, Ui.at(ui.dp(58), ui.dp(58)));
-        page.addView(keys, Ui.at(Ui.FULL, ui.dp(58), ui.dp(12), ui.dp(22), ui.dp(12), 0));
+        page.addView(keys, Ui.at(Ui.FULL, ui.dp(58), ui.dp(12), ui.dp(14), ui.dp(12), 0));
         root.addView(page, new FrameLayout.LayoutParams(Ui.FULL, Ui.FULL));
         return root;
     }

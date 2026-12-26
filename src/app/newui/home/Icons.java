@@ -24,6 +24,14 @@ import android.os.Build;
 final class Icons {
     private Icons() { }
 
+    static Bitmap bitmap(Drawable d, int size) {
+        Bitmap out = Bitmap.createBitmap(Math.max(1, size), Math.max(1, size), Bitmap.Config.ARGB_8888);
+        Drawable own = d.getConstantState() == null ? d : d.getConstantState().newDrawable();
+        own.setBounds(0, 0, out.getWidth(), out.getHeight());
+        own.draw(new Canvas(out));
+        return out;
+    }
+
     static Drawable make(Context context, Drawable own, int size, String style, int accent) {
         Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         if (Prefs.PHONE.equals(style)) {  // as the phone's own home screen has it, with its shape and its theme

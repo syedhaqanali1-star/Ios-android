@@ -290,7 +290,7 @@ final class Ui {
 
     // ---- sheets and menus ----
 
-    private boolean blurs() {
+    boolean blurs() {
         return Build.VERSION.SDK_INT >= 31 && a.getSystemService(WindowManager.class).isCrossWindowBlurEnabled();
     }
 

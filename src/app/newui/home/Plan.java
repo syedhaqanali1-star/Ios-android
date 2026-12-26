@@ -97,7 +97,9 @@ final class Plan {
         JSONArray dock = o.optJSONArray("dock");
         for (int i = 0; dock != null && i < dock.length() && s.dock.size() < Store.DOCK; i++) {
             Store.Item item = item(c, dock.getJSONObject(i), apps, s);
-            if (item != null && !item.large()) s.dock.add(item);
+            if (item == null || item.large()) continue;
+            item.w = item.h = 1;
+            s.dock.add(item);
         }
         return s;
     }
@@ -122,7 +124,11 @@ final class Plan {
                 App a = app(new JSONArray().put(all.get(i)), apps);
                 if (a != null && !in.contains(a)) in.add(a);
             }
-            return in.isEmpty() ? null : in.size() == 1 ? new Store.Item(in.get(0)) : new Store.Item(x.getString("folder"), in);
+            if (in.size() < 2) return in.isEmpty() ? null : new Store.Item(in.get(0));
+            Store.Item f = new Store.Item(x.getString("folder"), in);
+            f.w = Math.max(1, Math.min(s.columns, x.optInt("w", 1)));
+            f.h = Math.max(1, Math.min(s.rows, x.optInt("h", 1)));
+            return f;
         }
         if (x.has("app")) {
             App a = app(x.getJSONArray("app"), apps);
@@ -198,6 +204,7 @@ final class Plan {
         if (!i.folder()) return o.put("app", new JSONArray().put(i.apps.get(0).id()).put(i.apps.get(0).pkg()));
         JSONArray in = new JSONArray();
         for (App a : i.apps) in.put(a.id());
+        if (i.wide()) o.put("w", i.w).put("h", i.h);
         return o.put("folder", i.name).put("apps", in);
     }
 }

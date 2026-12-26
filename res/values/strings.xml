@@ -237,4 +237,24 @@
     <string name="file_how">A file saved with \u201CSave my home screen as a file\u201D, or one you were given. It also becomes what \u201CArrange apps again\u201D goes back to.</string>
     <string name="file_pick">Choose the file</string>
     <string name="file_bad">There is no home screen in this file.</string>
+    <string name="edit_home">Edit home</string>
+    <string name="tool_widgets">Widgets</string>
+    <string name="tool_wallpaper">Wallpaper</string>
+    <string name="b_remove">Remove</string>
+    <string name="b_add">Add to Home</string>
+    <string name="b_out">Take out</string>
+    <string name="b_uninstall">Uninstall</string>
+    <string name="b_hide">Hide</string>
+    <string name="b_enlarge">Enlarge</string>
+    <string name="b_shrink">Shrink</string>
+    <string name="b_change">Change</string>
+    <string name="b_ungroup">Ungroup</string>
+    <string name="now_charging">Charging</string>
+    <string name="now_full_in">Full in %1$s</string>
+    <string name="now_battery">Battery</string>
+    <string name="now_alarm">Next alarm</string>
+    <plurals name="widgets_of">
+        <item quantity="one">%1$d widget</item>
+        <item quantity="other">%1$d widgets</item>
+    </plurals>
 </resources>

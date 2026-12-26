@@ -21,6 +21,10 @@ final class Dots extends View {
         this.ui = ui;
     }
 
+    float at() {
+        return at;
+    }
+
     void set(int count, float at) {
         this.count = count;
         this.at = at;
